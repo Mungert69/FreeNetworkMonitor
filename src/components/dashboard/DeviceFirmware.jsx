@@ -11,20 +11,20 @@ const updateStatuses = {
     NoConfirmation: 'No confirmation received.'
 };
 
-function SentTime({ sentAtUtc }) {
+function StatusTime({ statusAtUtc }) {
     const [now, setNow] = useState(Date.now);
     useEffect(() => {
         const interval = setInterval(() => setNow(Date.now()), 1000);
         return () => clearInterval(interval);
     }, []);
-    const sentAt = new Date(sentAtUtc);
-    const seconds = Math.max(0, Math.floor((now - sentAt.getTime()) / 1000));
+    const statusAt = new Date(statusAtUtc);
+    const seconds = Math.max(0, Math.floor((now - statusAt.getTime()) / 1000));
     const relativeTime = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
     const age = seconds < 60 ? relativeTime.format(-seconds, 'second')
         : seconds < 3600 ? relativeTime.format(-Math.floor(seconds / 60), 'minute')
         : seconds < 86400 ? relativeTime.format(-Math.floor(seconds / 3600), 'hour')
         : relativeTime.format(-Math.floor(seconds / 86400), 'day');
-    return <> Sent <time dateTime={sentAtUtc} title={sentAt.toLocaleString()}>{age}</time>.</>;
+    return <> Status updated <time dateTime={statusAtUtc} title={statusAt.toLocaleString()}>{age}</time>.</>;
 }
 
 export default function DeviceFirmware({ siteId }) {
@@ -100,7 +100,7 @@ export default function DeviceFirmware({ siteId }) {
             {currentUpdate && <Alert severity={currentUpdate.status === 'Confirmed' ? 'success'
                 : currentUpdate.status === 'NoConfirmation' ? 'warning' : 'info'}>
                 Firmware {currentUpdate.version} — {updateStatuses[currentUpdate.status]}
-                {currentUpdate.sentAtUtc && <SentTime sentAtUtc={currentUpdate.sentAtUtc} />}
+                {currentUpdate.statusAtUtc && <StatusTime statusAtUtc={currentUpdate.statusAtUtc} />}
             </Alert>}
             <Typography variant="body2">You can select an older or newer release. Keep the device powered and connected during installation. Its current firmware version is not yet available here.</Typography>
             <Typography variant="body2">Downgrades require running firmware 0.1.8 or newer and may remove security fixes or features. After installation, the selected release's update rules apply.</Typography>
