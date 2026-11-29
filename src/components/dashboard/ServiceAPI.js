@@ -1106,6 +1106,14 @@ export const deleteUserProcessor = async (baseUrlId, appID) => {
         withCredentials: true, 'axios-retry': { retries: 0 } });
 };
 
+export const fetchFirmwareUpdateStatus = async (baseUrlId, appID, requestId, signal) => {
+    const result = await axios.get(apiBaseUrls[baseUrlId] + '/firmware/esp32-s3/update/status', {
+        params: { appID, requestId }, signal, withCredentials: true, 'axios-retry': { retries: 0 },
+        validateStatus: status => status === 200 || status === 404
+    });
+    return result.status === 404 ? null : result.data;
+};
+
 export const requestFirmwareUpdate = async (baseUrlId, appID, image) => {
     const result = await axios({ method: 'post', url: apiBaseUrls[baseUrlId] + '/firmware/esp32-s3/update',
         data: { AppID: appID, Version: image.version, Sha256: image.sha256 },

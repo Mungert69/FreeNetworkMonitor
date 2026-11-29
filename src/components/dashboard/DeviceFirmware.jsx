@@ -1,7 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Button, Card, CardContent, CardHeader, Checkbox, FormControlLabel,
     MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { fetchUserProcessors, fetchFirmwareImages, requestFirmwareUpdate } from './ServiceAPI';
+import { fetchUserProcessors, fetchFirmwareImages, requestFirmwareUpdate, fetchFirmwareUpdateStatus } from './ServiceAPI';
+
+const updateStatuses = {
+    Queued: 'Queued. Waiting for the processor to check in.',
+    Sent: 'Waiting for confirmation from the processor.',
+    Confirming: 'Confirming after reboot.',
+    Confirmed: 'Installation confirmed.',
+    NoConfirmation: 'No confirmation received.'
+};
+
+function SentTime({ sentAtUtc }) {
+    const [now, setNow] = useState(Date.now);
+    useEffect(() => {
+        const interval = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(interval);
+    }, []);
+    const sentAt = new Date(sentAtUtc);
+    const seconds = Math.max(0, Math.floor((now - sentAt.getTime()) / 1000));
+    const relativeTime = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+    const age = seconds < 60 ? relativeTime.format(-seconds, 'second')
+        : seconds < 3600 ? relativeTime.format(-Math.floor(seconds / 60), 'minute')
+        : seconds < 86400 ? relativeTime.format(-Math.floor(seconds / 3600), 'hour')
+        : relativeTime.format(-Math.floor(seconds / 86400), 'day');
+    return <> Sent <time dateTime={sentAtUtc} title={sentAt.toLocaleString()}>{age}</time>.</>;
+}
 
 export default function DeviceFirmware({ siteId }) {
     const [processors, setProcessors] = useState([]);
@@ -13,9 +37,15 @@ export default function DeviceFirmware({ siteId }) {
     const [busy, setBusy] = useState(false);
     const [reload, setReload] = useState(0);
     const [message, setMessage] = useState(null);
+    const [submitted, setSubmitted] = useState(null);
+    const [update, setUpdate] = useState(null);
+    const [statusUnavailable, setStatusUnavailable] = useState(false);
+    useEffect(() => {
+        setAppID(''); setDigest(''); setConfirmed(false); setSubmitted(null); setMessage(null);
+    }, [siteId]);
     useEffect(() => {
         let active = true;
-        setLoading(true); setAppID(''); setDigest(''); setConfirmed(false); setMessage(null);
+        setLoading(true);
         Promise.all([fetchUserProcessors(siteId), fetchFirmwareImages(siteId)])
             .then(([devices, releases]) => { if (active) { setProcessors(devices); setImages(releases); } })
             .catch(() => { if (active) { setProcessors([]); setImages([]); setMessage({ severity: 'error', text: 'Unable to load devices or firmware. Please try again.' }); } })
@@ -23,6 +53,27 @@ export default function DeviceFirmware({ siteId }) {
         return () => { active = false; };
     }, [siteId, reload]);
     const device = processors.find(p => p.appID === appID);
+    const submittedRequest = submitted?.appID === device?.appID && submitted?.siteId === siteId ? submitted : null;
+    const currentUpdate = update && update.appID === device?.appID && update.siteId === siteId &&
+        (!submittedRequest || update.status.requestId === submittedRequest.requestId) ? update.status : null;
+    useEffect(() => {
+        setStatusUnavailable(false);
+        if (!device?.appID) {
+            setUpdate(null);
+            return;
+        }
+        const cancellation = new AbortController();
+        const deviceId = device.appID;
+        fetchFirmwareUpdateStatus(siteId, deviceId, submittedRequest?.requestId, cancellation.signal)
+            .then(status => {
+                if (!cancellation.signal.aborted)
+                    setUpdate(status ? { siteId, appID: deviceId, status } : null);
+            })
+            .catch(() => {
+                if (!cancellation.signal.aborted) setStatusUnavailable(true);
+            });
+        return () => cancellation.abort();
+    }, [siteId, device?.appID, submittedRequest?.requestId, reload]);
     const image = images.find(i => i.sha256 === digest);
     const eligible = device?.isEnabled && device?.pType === 'ESP32-S3' && device?.rabbitTopologyVersion === 2;
     const eligibilityMessage = !device?.isEnabled ? 'This processor is disabled.'
@@ -34,16 +85,23 @@ export default function DeviceFirmware({ siteId }) {
         setBusy(true); setMessage(null);
         try {
             const result = await requestFirmwareUpdate(siteId, appID, image);
-            setMessage({ severity: 'info', text: `Update requested (${result.requestId}). This confirms the request was queued, not that installation completed.` });
+            setSubmitted({ siteId, appID, requestId: result.requestId });
             setConfirmed(false);
         } catch {
-            setMessage({ severity: 'error', text: 'The update could not be confirmed. Check device status before retrying; the request may already have been queued.' });
+            setMessage({ severity: 'error', text: 'Couldn’t confirm submission. Refresh the device status before retrying.' });
         } finally { setBusy(false); }
     };
     return <Card sx={{ mt: 3 }}>
         <CardHeader title="Device firmware" subheader="Install an ESP32-S3 firmware release on one of your devices" />
         <CardContent><Stack spacing={2}>
             {message && <Alert severity={message.severity}>{message.text}</Alert>}
+            {statusUnavailable && <Alert severity="warning">Update status is unavailable. Try Refresh again.</Alert>}
+            {submittedRequest && !currentUpdate && <Alert severity="info">Request submitted. Use Refresh to check its status.</Alert>}
+            {currentUpdate && <Alert severity={currentUpdate.status === 'Confirmed' ? 'success'
+                : currentUpdate.status === 'NoConfirmation' ? 'warning' : 'info'}>
+                Firmware {currentUpdate.version} — {updateStatuses[currentUpdate.status]}
+                {currentUpdate.sentAtUtc && <SentTime sentAtUtc={currentUpdate.sentAtUtc} />}
+            </Alert>}
             <Typography variant="body2">You can select an older or newer release. Keep the device powered and connected during installation. Its current firmware version is not yet available here.</Typography>
             <Typography variant="body2">Downgrades require running firmware 0.1.8 or newer and may remove security fixes or features. After installation, the selected release's update rules apply.</Typography>
             <TextField select fullWidth label="Processor" value={appID} disabled={loading || busy}
