@@ -8,6 +8,7 @@ const updateStatuses = {
     Sent: 'Waiting for confirmation from the processor.',
     Confirming: 'Confirming after reboot.',
     Confirmed: 'Installation confirmed.',
+    Failed: 'Installation failed.',
     NoConfirmation: 'No confirmation received.'
 };
 
@@ -98,8 +99,10 @@ export default function DeviceFirmware({ siteId }) {
             {statusUnavailable && <Alert severity="warning">Update status is unavailable. Try Refresh again.</Alert>}
             {submittedRequest && !currentUpdate && <Alert severity="info">Request submitted. Use Refresh to check its status.</Alert>}
             {currentUpdate && <Alert severity={currentUpdate.status === 'Confirmed' ? 'success'
+                : currentUpdate.status === 'Failed' ? 'error'
                 : currentUpdate.status === 'NoConfirmation' ? 'warning' : 'info'}>
                 Firmware {currentUpdate.version} — {updateStatuses[currentUpdate.status]}
+                {currentUpdate.status === 'Failed' && currentUpdate.message && <> {currentUpdate.message}</>}
                 {currentUpdate.statusAtUtc && <StatusTime statusAtUtc={currentUpdate.statusAtUtc} />}
             </Alert>}
             <Typography variant="body2">You can select an older or newer release. Keep the device powered and connected during installation. Its current firmware version is not yet available here.</Typography>
