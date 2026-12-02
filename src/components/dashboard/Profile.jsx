@@ -29,6 +29,7 @@ import {
 
 import Message from './Message';
 import PasskeyManager from './PasskeyManager';
+import LlmProviderSettings from './LlmProviderSettings';
 import DeviceFirmware from './DeviceFirmware';
 import ProcessorManagement from './ProcessorManagement';
 import { updateApiUser, resendVerifyEmail, handleDownload } from './ServiceAPI';
@@ -283,6 +284,7 @@ const Profile = ({ apiUser, siteId, getUserInfo }) => {
 
           <Divider sx={{ my: 3 }} />
           <PasskeyManager siteId={siteId} />
+          <LlmProviderSettings siteId={siteId} apiUser={apiUser} />
         </CardContent>
 
         <Divider />

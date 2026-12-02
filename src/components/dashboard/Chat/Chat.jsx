@@ -1,5 +1,5 @@
 
-import { getLLMServerUrl, convertDate, transcribeAudioApi, getLlmTypes } from '../ServiceAPI';
+import { getLLMServerUrl, convertDate, transcribeAudioApi, getLlmTypes, getByokConfig, setByokAvailable } from '../ServiceAPI';
 import AudioPlayer from '../AudioPlayer'; // Import the new AudioPlayer component
 import useAudioRecorder from '../useAudioRecorder'; // Import the custom hook
 import ChatContent from './ChatContent';
@@ -135,6 +135,61 @@ function Chat({
     audioPlayerRef,
     onHostListUpdated,
   });
+
+  const restartByokSession = async (nextType) => {
+    audioPlayerRef.current?.clearQueue?.();
+    openMessage.current = null;
+    // The ref is read when the next socket opens, so update it before the
+    // reconnect. The state update is applied after the reset to avoid the
+    // session effect closing the socket before <|REMOVE_SESSION|> is sent.
+    llmRunnerTypeRef.current = nextType;
+    const socket = webSocketRef.current;
+    try {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        await resetSessionId({ halEnabled });
+      } else {
+        // The socket is closed or still connecting; skip the remove message and
+        // create a fresh session locally. The reconnect will use this id.
+        const newSessionId = createConversationId(nextType, halEnabled);
+        storeConversationId(newSessionId);
+        setSessionId(newSessionId);
+      }
+    } catch (error) {
+      console.error('Unable to restart the BYOK session:', error);
+    } finally {
+      setLlmRunnerType(nextType);
+      // Closing the socket makes useWebSocket reconnect with the new runner
+      // type and session id in its opening handshake.
+      try {
+        socket?.close();
+      } catch (error) {
+        console.error('Unable to close the chat socket for restart:', error);
+      }
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    getByokConfig(siteId).then((config) => {
+      if (active) setByokAvailable(!!config);
+    });
+
+    const handleByokChanged = (event) => {
+      const hasConfig = !!event?.detail?.hasConfig;
+      setByokAvailable(hasConfig);
+      if (llmRunnerTypeRef.current !== 'ByokLLM') return;
+      const nextType = hasConfig ? 'ByokLLM' : 'TurboLLM';
+      setIsToggleDisabled(true);
+      restartByokSession(nextType).finally(() => setIsToggleDisabled(false));
+    };
+
+    window.addEventListener('byok-config-changed', handleByokChanged);
+    return () => {
+      active = false;
+      window.removeEventListener('byok-config-changed', handleByokChanged);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId, halEnabled]);
 
   const processAudioBlob = async (audioBlob) => {
     try {
@@ -667,9 +722,19 @@ function Chat({
     const types = getLlmTypes();
     if (!types.length) return;
     setIsToggleDisabled(true);
-    const nextType = types[(types.indexOf(llmRunnerTypeRef.current) + 1) % types.length];
+    const currentType = llmRunnerTypeRef.current;
+    const nextType = types[(types.indexOf(currentType) + 1) % types.length];
+    const isByokTransition = currentType === 'ByokLLM' || nextType === 'ByokLLM';
+
+    if (isByokTransition) {
+      // BYOK is bound to the websocket opening handshake, so force a new
+      // session and reconnect when entering or leaving it.
+      restartByokSession(nextType).finally(() => setIsToggleDisabled(false));
+      return;
+    }
+
     const changeHalRole = halEnabled &&
-      halRoleForRunner(llmRunnerTypeRef.current) !== halRoleForRunner(nextType);
+      halRoleForRunner(currentType) !== halRoleForRunner(nextType);
 
     if (changeHalRole) {
       audioPlayerRef.current?.clearQueue?.();

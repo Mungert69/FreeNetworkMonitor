@@ -60,8 +60,21 @@ export const getBaseDomain = () => {
 export const getSupportEmail = () =>{
     return appsettings.supportEmail;
 }
+// BYOK is only offered when the signed-in user has an active provider config.
+// Chat calls setByokAvailable after loading the config so the runner list stays
+// unchanged for anonymous/default users.
+let byokAvailable = false;
+
+export const setByokAvailable = (available) => {
+    byokAvailable = !!available;
+}
+
 export const getLlmTypes = () => {
-    return appsettings.llmTypes;
+    const types = Array.isArray(appsettings.llmTypes) ? [...appsettings.llmTypes] : [];
+    if (byokAvailable && !types.includes('ByokLLM')) {
+        types.push('ByokLLM');
+    }
+    return types;
 }
 
 // Functions to access app settings values
@@ -841,6 +854,83 @@ export const getUserInfoApi = async (baseUrlId, user) => {
 
 }
 
+
+export const getByokProviders = async (baseUrlId) => {
+    try {
+        const result = await axios({
+            method: 'get',
+            url: apiBaseUrls[baseUrlId] + '/UserConfig/Byok/Providers',
+            withCredentials: true,
+        });
+        return result?.data || { success: false, message: 'No provider response.' };
+    } catch (error) {
+        console.log('ServiceAPI.getByokProviders Axios Error was : ' + error);
+        return { success: false, message: 'Unable to load provider list.', data: [] };
+    }
+}
+
+export const getByokConfig = async (baseUrlId) => {
+    try {
+        const result = await axios({
+            method: 'get',
+            url: apiBaseUrls[baseUrlId] + '/UserConfig/Byok',
+            withCredentials: true,
+        });
+        if (!result?.data?.success) return null;
+        return result.data.data || null;
+    } catch (error) {
+        console.log('ServiceAPI.getByokConfig Axios Error was : ' + error);
+        return null;
+    }
+}
+
+export const saveByokConfig = async (baseUrlId, config) => {
+    try {
+        const result = await axios({
+            method: 'post',
+            url: apiBaseUrls[baseUrlId] + '/UserConfig/Byok',
+            data: config,
+            withCredentials: true,
+            headers: { 'Content-Type': 'application/json' },
+        });
+        return result?.data || { success: false, message: 'No save response.' };
+    } catch (error) {
+        // Do not log the axios config: it contains the plaintext API key.
+        console.log('ServiceAPI.saveByokConfig Axios Error was : ' + (error?.message || 'request failed'));
+        return { success: false, message: 'Unable to save provider settings.' };
+    }
+}
+
+export const testByokConfig = async (baseUrlId, config) => {
+    try {
+        const result = await axios({
+            method: 'post',
+            url: apiBaseUrls[baseUrlId] + '/UserConfig/Byok/Test',
+            data: config,
+            withCredentials: true,
+            headers: { 'Content-Type': 'application/json' },
+        });
+        return result?.data || { success: false, message: 'No test response.' };
+    } catch (error) {
+        // Do not log the axios config: it contains the plaintext API key.
+        console.log('ServiceAPI.testByokConfig Axios Error was : ' + (error?.message || 'request failed'));
+        return { success: false, message: 'Unable to test provider settings.' };
+    }
+}
+
+export const deleteByokConfig = async (baseUrlId) => {
+    try {
+        const result = await axios({
+            method: 'delete',
+            url: apiBaseUrls[baseUrlId] + '/UserConfig/Byok',
+            withCredentials: true,
+        });
+        return result?.data || { success: false, message: 'No delete response.' };
+    } catch (error) {
+        console.log('ServiceAPI.deleteByokConfig Axios Error was : ' + error);
+        return { success: false, message: 'Unable to remove provider settings.' };
+    }
+}
 
 export const addUserApi = async (baseUrlId, user) => {
     console.log("user data from fusion user : "+JSON.stringify(user));

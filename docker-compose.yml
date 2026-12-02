@@ -1,6 +1,6 @@
 services:
   using-volumes:
-    image: mungert/networkmonitorreact:1.9.6
+    image: mungert/networkmonitorreact:1.10.0
     build:
       context: .
       dockerfile: ./Dockerfile

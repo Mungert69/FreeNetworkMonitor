@@ -132,6 +132,8 @@ vi.mock('../ServiceAPI', () => ({
   convertDate: vi.fn(),
   transcribeAudioApi: vi.fn(),
   getLlmTypes: () => ['TurboLLM'],
+  getByokConfig: vi.fn().mockResolvedValue(null),
+  setByokAvailable: vi.fn(),
 }));
 
 vi.mock('../Chat/useWebSocket', () => ({
