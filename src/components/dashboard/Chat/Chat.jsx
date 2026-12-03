@@ -1,5 +1,5 @@
 
-import { getLLMServerUrl, convertDate, transcribeAudioApi, getLlmTypes, getByokConfig, setByokAvailable } from '../ServiceAPI';
+import { getLLMServerUrl, convertDate, transcribeAudioApi, getLlmTypes, getByokConfig, setByokAvailable, isByokConfigUsable } from '../ServiceAPI';
 import AudioPlayer from '../AudioPlayer'; // Import the new AudioPlayer component
 import useAudioRecorder from '../useAudioRecorder'; // Import the custom hook
 import ChatContent from './ChatContent';
@@ -74,6 +74,10 @@ function Chat({
   const [isContinuousActive, setIsContinuousActive] = useState(false);
   const hasMountedRef = useRef(false);
   const isReadyRef = useRef(isReady);
+  // The dashboard socket must not open until we know whether a validated BYOK
+  // config should make ByokLLM the starting runner. Public/product chat does
+  // not default to BYOK, so it can connect immediately.
+  const [byokChecked, setByokChecked] = useState(!isDashboard);
 
   useEffect(() => {
     isReadyRef.current = isReady;
@@ -134,6 +138,7 @@ function Chat({
     chatState,
     audioPlayerRef,
     onHostListUpdated,
+    connectEnabled: byokChecked,
   });
 
   const restartByokSession = async (nextType) => {
@@ -171,14 +176,34 @@ function Chat({
   useEffect(() => {
     let active = true;
     getByokConfig(siteId).then((config) => {
-      if (active) setByokAvailable(!!config);
+      if (!active) return;
+      const usable = isByokConfigUsable(config);
+      setByokAvailable(usable);
+      // Start on ByokLLM only for the dashboard and only when the setup page
+      // has a validated config. The socket is gated on byokChecked, so this
+      // runs before the opening handshake.
+      if (usable && isDashboard && !byokChecked) {
+        llmRunnerTypeRef.current = 'ByokLLM';
+        setLlmRunnerType('ByokLLM');
+      }
+      setByokChecked(true);
+    }).catch(() => {
+      if (!active) return;
+      setByokAvailable(false);
+      setByokChecked(true);
     });
 
     const handleByokChanged = (event) => {
       const hasConfig = !!event?.detail?.hasConfig;
       setByokAvailable(hasConfig);
-      if (llmRunnerTypeRef.current !== 'ByokLLM') return;
-      const nextType = hasConfig ? 'ByokLLM' : 'TurboLLM';
+      const currentType = llmRunnerTypeRef.current;
+      // A successful setup-page save confirms the provider, so move the
+      // dashboard chat onto ByokLLM. Removing it moves the chat back to
+      // TurboLLM.
+      const nextType = (isDashboard && hasConfig)
+        ? 'ByokLLM'
+        : (currentType === 'ByokLLM' ? 'TurboLLM' : currentType);
+      if (nextType === currentType) return;
       setIsToggleDisabled(true);
       restartByokSession(nextType).finally(() => setIsToggleDisabled(false));
     };

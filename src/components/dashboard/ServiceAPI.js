@@ -72,9 +72,17 @@ export const setByokAvailable = (available) => {
 export const getLlmTypes = () => {
     const types = Array.isArray(appsettings.llmTypes) ? [...appsettings.llmTypes] : [];
     if (byokAvailable && !types.includes('ByokLLM')) {
-        types.push('ByokLLM');
+        types.unshift('ByokLLM');
     }
     return types;
+}
+
+// A BYOK config only counts when the backend marked it usable, which means it
+// was successfully validated and saved through the setup page.
+export const isByokConfigUsable = (config) => {
+    if (!config) return false;
+    if (typeof config.isUsable === 'boolean') return config.isUsable;
+    return config.isEnabled !== false && !config.lastValidationError;
 }
 
 // Functions to access app settings values

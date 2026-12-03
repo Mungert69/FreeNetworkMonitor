@@ -134,6 +134,7 @@ vi.mock('../ServiceAPI', () => ({
   getLlmTypes: () => ['TurboLLM'],
   getByokConfig: vi.fn().mockResolvedValue(null),
   setByokAvailable: vi.fn(),
+  isByokConfigUsable: (config) => !!config?.isUsable,
 }));
 
 vi.mock('../Chat/useWebSocket', () => ({

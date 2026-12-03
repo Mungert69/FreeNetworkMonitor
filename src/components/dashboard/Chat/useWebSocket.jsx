@@ -8,6 +8,7 @@ export const useWebSocket = ({
   chatState,
   audioPlayerRef,
   onHostListUpdated,
+  connectEnabled = true,
 }) => {
   const webSocketRef = useRef(null);
   const [reconnect, setReconnect] = useState(false);
@@ -201,6 +202,10 @@ export const useWebSocket = ({
   };
 
   useEffect(() => {
+    if (!connectEnabled) {
+      return undefined;
+    }
+
     webSocketRef.current = new WebSocket(getLLMServerUrl(siteId));
     console.log('WebSocket connection established to ' + getLLMServerUrl(siteId));
 
@@ -318,7 +323,7 @@ export const useWebSocket = ({
         webSocketRef.current.close();
       }
     };
-  }, [reconnect]);
+  }, [reconnect, connectEnabled]);
 
   return {
     stopLLM,

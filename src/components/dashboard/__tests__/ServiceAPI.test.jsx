@@ -52,3 +52,42 @@ describe('ServiceAPI convertDate', () => {
     expect(convertDate(null, 'YYYY-MM-DD')).toBe('');
   });
 });
+
+describe('ServiceAPI BYOK runner types', () => {
+  let originalRunConfig;
+  let api;
+
+  beforeAll(async () => {
+    originalRunConfig = window.runConfig;
+    window.runConfig = { appsettingsFile: 'appsettings.json' };
+    api = await import('../ServiceAPI.js');
+  });
+
+  afterAll(() => {
+    api.setByokAvailable(false);
+    if (originalRunConfig === undefined) {
+      delete window.runConfig;
+    } else {
+      window.runConfig = originalRunConfig;
+    }
+  });
+
+  it('does not include ByokLLM without a usable config', () => {
+    api.setByokAvailable(false);
+    expect(api.getLlmTypes()).not.toContain('ByokLLM');
+  });
+
+  it('puts ByokLLM first when a usable config exists', () => {
+    api.setByokAvailable(true);
+    expect(api.getLlmTypes()[0]).toBe('ByokLLM');
+  });
+
+  it('only treats backend-confirmed configs as usable', () => {
+    expect(api.isByokConfigUsable(null)).toBe(false);
+    expect(api.isByokConfigUsable({ isUsable: true })).toBe(true);
+    expect(api.isByokConfigUsable({ isUsable: false })).toBe(false);
+    expect(api.isByokConfigUsable({ isEnabled: false })).toBe(false);
+    expect(api.isByokConfigUsable({ isEnabled: true, lastValidationError: 'bad' })).toBe(false);
+    expect(api.isByokConfigUsable({ isEnabled: true })).toBe(true);
+  });
+});
