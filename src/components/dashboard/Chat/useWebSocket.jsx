@@ -259,6 +259,35 @@ export const useWebSocket = ({
         processHistoryDisplayData(historyData);
       }
       // Handle various message types
+      else if (newWord.startsWith('</llm-token-limit>')) {
+        const payloadText = newWord.substring('</llm-token-limit>'.length);
+        try {
+          const payload = JSON.parse(payloadText);
+          if (payload?.reason === 'daily_allowance_exhausted') {
+            chatState.setTokenLimitPrompt({
+              open: true,
+              reason: payload.reason,
+              signedIn: payload.signedIn === true,
+              byokEnabled: payload.byokEnabled !== false,
+            });
+            chatState.setIsProcessing(false);
+            chatState.setIsLLMBusy(false);
+          } else {
+            chatState.setMessage({
+              persist: true,
+              text: 'The Assistant could not process that request. Please try again.',
+              success: false
+            });
+          }
+        } catch (error) {
+          console.error('Malformed token-limit control message:', error);
+          chatState.setMessage({
+            persist: true,
+            text: 'The Assistant could not process that request. Please try again.',
+            success: false
+          });
+        }
+      }
       else if (newWord.startsWith('</llm-error>')) {
         chatState.setMessage({
           persist: true,

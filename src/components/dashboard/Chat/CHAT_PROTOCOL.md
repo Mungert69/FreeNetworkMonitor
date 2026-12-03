@@ -32,6 +32,7 @@ payload into one string and then search it for control tags.
 | Payload | Existing handling |
 | --- | --- |
 | Exactly `</llm-ready>` | Set `isReady`; do not append to conversation text. |
+| Prefix `</llm-token-limit>` | Parse the JSON reason/signed-in/BYOK flags and open `TokenLimitDialog`; do not add it to chat text or the snackbar. |
 | Prefix `</llm-success>`, `</llm-info>`, `</llm-warning>`, or `</llm-error>` | Set notification state; `Message` displays a snackbar separately from chat content. |
 | Exactly `<end-of-line>` | Clear `isProcessing`. |
 | `<history-display-name>...</history-display-name>` | Update saved-history metadata. |

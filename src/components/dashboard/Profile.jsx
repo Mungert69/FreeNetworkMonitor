@@ -34,7 +34,7 @@ import DeviceFirmware from './DeviceFirmware';
 import ProcessorManagement from './ProcessorManagement';
 import { updateApiUser, resendVerifyEmail, handleDownload } from './ServiceAPI';
 
-const Profile = ({ apiUser, siteId, getUserInfo }) => {
+const Profile = ({ apiUser, siteId, focusRequest, getUserInfo }) => {
   const [state, setState] = React.useState({ name: apiUser.name, picture: apiUser.picture });
   const [disableEmail, setDisableEmail] = React.useState(apiUser.disableEmail);
   const [message, setMessage] = React.useState({ info: 'init' });
@@ -284,7 +284,7 @@ const Profile = ({ apiUser, siteId, getUserInfo }) => {
 
           <Divider sx={{ my: 3 }} />
           <PasskeyManager siteId={siteId} />
-          <LlmProviderSettings siteId={siteId} apiUser={apiUser} />
+          <LlmProviderSettings siteId={siteId} apiUser={apiUser} focusRequest={focusRequest} />
         </CardContent>
 
         <Divider />

@@ -61,6 +61,7 @@ export default function Dashboard() {
   const [dateEnd, setDateEnd] = React.useState();
   const [processorList, setProcessorList] = React.useState([]);
   const [initViewSub, setInitViewSub] = React.useState(false);
+  const [accountDialogRequest, setAccountDialogRequest] = React.useState(null);
   const [openInNewTab, setOpenInNewTab] = React.useState(false);
   const [isChartDialogOpen, setIsChartDialogOpen] = useState(false);
   const [hostListIconText, setHostListIconText] = React.useState("Add Hosts");
@@ -96,6 +97,28 @@ export default function Dashboard() {
   const closeChartDialog = useCallback(() => {
     setIsChartDialogOpen(false);
   }, []);
+
+  useEffect(() => {
+    const handleOpenAccountDialog = (event) => {
+      const detail = event?.detail || {};
+      const view = detail.view === 'subscription' ? 'subscription' : 'profile';
+
+      if (!isLoggedIn) {
+        window.location.assign(view === 'subscription' ? '/subscription/' : '/dashboard');
+        return;
+      }
+
+      setInitViewSub(view === 'subscription');
+      setAccountDialogRequest({
+        view,
+        section: detail.section || '',
+        nonce: Date.now(),
+      });
+    };
+
+    window.addEventListener('open-account-dialog', handleOpenAccountDialog);
+    return () => window.removeEventListener('open-account-dialog', handleOpenAccountDialog);
+  }, [isLoggedIn]);
 
   const clickViewChart = useCallback((hostData) => {
     console.log("Passing host data to chart:", JSON.stringify(hostData));
@@ -391,6 +414,15 @@ export default function Dashboard() {
     console.log("Setting initViewSub");
   }
 
+  // Deep link to the profile dialog, optionally on the BYOK section.
+  if (query.get('initView') === 'profile' || hashParams.get('initView') === 'profile') {
+    setAccountDialogRequest({
+      view: 'profile',
+      section: query.get('section') || hashParams.get('section') || '',
+      nonce: Date.now(),
+    });
+  }
+
     //firstLoadSiteId();
   }, []);
   useEffect(() => {
@@ -483,6 +515,7 @@ export default function Dashboard() {
         siteId={siteId}
         initViewSub={initViewSub}
         setInitViewSub={setInitViewSub}
+        accountDialogRequest={accountDialogRequest}
         getUserInfo={getUserInfo}
       />
       <DashboardDrawer

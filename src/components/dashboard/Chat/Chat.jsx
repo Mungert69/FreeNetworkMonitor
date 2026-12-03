@@ -54,6 +54,7 @@ function Chat({
 
     // Data states
     histories, setHistories, linkData, setLinkData, llmRunnerType, setLlmRunnerType,
+    tokenLimitPrompt, setTokenLimitPrompt, chatNotices, setChatNotices,
 
     // Session management
     sessionId, setSessionId, getSessionId,
@@ -143,33 +144,64 @@ function Chat({
 
   const restartByokSession = async (nextType) => {
     audioPlayerRef.current?.clearQueue?.();
-    openMessage.current = null;
-    // The ref is read when the next socket opens, so update it before the
-    // reconnect. The state update is applied after the reset to avoid the
-    // session effect closing the socket before <|REMOVE_SESSION|> is sent.
+    // Keep the same conversation id so the backend can create a new
+    // runner-scoped session and hand off the transcript. The previous runner's
+    // session stays intact for switching back later.
+    openMessage.current = "<|REPLAY_HISTORY|>";
     llmRunnerTypeRef.current = nextType;
-    const socket = webSocketRef.current;
+    setLlmRunnerType(nextType);
+
+    // Closing the socket makes useWebSocket reconnect with the new runner type
+    // and the unchanged conversation id.
     try {
+      const socket = webSocketRef.current;
       if (socket && socket.readyState === WebSocket.OPEN) {
-        await resetSessionId({ halEnabled });
-      } else {
-        // The socket is closed or still connecting; skip the remove message and
-        // create a fresh session locally. The reconnect will use this id.
-        const newSessionId = createConversationId(nextType, halEnabled);
-        storeConversationId(newSessionId);
-        setSessionId(newSessionId);
+        socket.close();
       }
     } catch (error) {
-      console.error('Unable to restart the BYOK session:', error);
-    } finally {
-      setLlmRunnerType(nextType);
-      // Closing the socket makes useWebSocket reconnect with the new runner
-      // type and session id in its opening handshake.
-      try {
-        socket?.close();
-      } catch (error) {
-        console.error('Unable to close the chat socket for restart:', error);
-      }
+      console.error('Unable to close the chat socket for restart:', error);
+    }
+  };
+
+  const addTokenLimitNotice = () => {
+    setChatNotices?.((prev) => [
+      ...(Array.isArray(prev) ? prev : []),
+      {
+        id: `token-limit-${Date.now()}`,
+        text: "Today's free Assistant tokens are used up. They refresh daily. You can set up your own model in Profile → AI Provider, or upgrade your plan.",
+      },
+    ]);
+  };
+
+  const handleTokenLimitDismiss = () => {
+    setTokenLimitPrompt?.((prev) => ({ ...(prev || {}), open: false }));
+    addTokenLimitNotice();
+  };
+
+  const handleTokenLimitAction = (action) => {
+    const prompt = tokenLimitPrompt || {};
+    setTokenLimitPrompt?.((prev) => ({ ...(prev || {}), open: false }));
+    addTokenLimitNotice();
+
+    if (action === 'createAccount') {
+      window.location.assign('/start-login-proxy');
+      return;
+    }
+
+    if (action === 'upgrade' && !prompt.signedIn) {
+      window.location.assign('/subscription/');
+      return;
+    }
+
+    const detail = action === 'setupByok'
+      ? { view: 'profile', section: 'byok' }
+      : { view: 'subscription' };
+    window.dispatchEvent(new CustomEvent('open-account-dialog', { detail }));
+
+    if (!isDashboard) {
+      window.location.assign(action === 'setupByok'
+        ? '/dashboard?initView=profile&section=byok'
+        : '/dashboard?initViewSub=true');
     }
   };
 
@@ -924,6 +956,10 @@ function Chat({
       autoSendInitialPrompt={autoSendInitialPrompt}
       clearInitialPrompt={clearInitialPrompt}
       clearInitialPromptAutoSend={clearInitialPromptAutoSend}
+      tokenLimitPrompt={tokenLimitPrompt}
+      chatNotices={chatNotices}
+      onTokenLimitDismiss={handleTokenLimitDismiss}
+      onTokenLimitAction={handleTokenLimitAction}
     />
   );
 

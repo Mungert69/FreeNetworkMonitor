@@ -41,7 +41,7 @@ const BootstrapDialogTitle = (props) => {
   );
 };
 
-export  function ProfileDialog({ setOpen, apiUser,siteId, initViewSub, setInitViewSub, getUserInfo }) {
+export  function ProfileDialog({ setOpen, apiUser,siteId, initViewSub, setInitViewSub, focusRequest, getUserInfo }) {
   const open = true;
   
 
@@ -70,7 +70,7 @@ export  function ProfileDialog({ setOpen, apiUser,siteId, initViewSub, setInitVi
           {initViewSub ?
           <StripeCheckOut apiUser={apiUser}  siteId={siteId}/>
           :
-            <Profile apiUser={apiUser} siteId={siteId} getUserInfo={ getUserInfo} />
+            <Profile apiUser={apiUser} siteId={siteId} focusRequest={focusRequest} getUserInfo={ getUserInfo} />
        
           }
         </DialogContent>

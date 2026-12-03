@@ -24,8 +24,9 @@ import FullscreenIcon from '@mui/icons-material/Fullscreen';
 import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
-import { Drawer, Paper, Popper, Badge, Tooltip, Zoom, SwipeableDrawer, Grid, Card, CardContent, TextField, Button, IconButton, Typography, CircularProgress, List, ListItem, Box, useScrollTrigger } from '@mui/material';
+import { Drawer, Paper, Popper, Badge, Tooltip, Zoom, SwipeableDrawer, Grid, Card, CardContent, TextField, Button, IconButton, Typography, CircularProgress, List, ListItem, Box, Alert, useScrollTrigger } from '@mui/material';
 import Message from '../Message';
+import TokenLimitDialog from './TokenLimitDialog';
 import HistoryList from "./HistoryList";
 import MarkdownRenderer from '../MarkdownRenderer';
 import MessageLine from '../MessageLine';
@@ -45,6 +46,7 @@ const ChatContent = ({
   setIsInputFocused, arePopupsEnabled, togglePopupsEnabled, isChartDialogOpen = false, scrollToBottom = () => {}, isAtBottom = true,
   setAutoScrollEnabled, voiceMode = 'push_to_talk', isContinuousActive = false,
   initialPrompt = '', autoSendInitialPrompt = false, clearInitialPrompt, clearInitialPromptAutoSend,
+  tokenLimitPrompt = { open: false }, chatNotices = [], onTokenLimitDismiss = () => {}, onTokenLimitAction = () => {},
 }) => {
   // Responsive: use full width if screen is small (drawer hidden)
   const theme = useTheme();
@@ -512,6 +514,16 @@ const ChatContent = ({
               {renderContent(llmFeedback)}
             </Box>
           )}
+          {Array.isArray(chatNotices) && chatNotices.map((notice) => (
+            <Alert
+              key={notice.id}
+              severity="info"
+              variant="outlined"
+              sx={{ mt: 2 }}
+            >
+              {notice.text}
+            </Alert>
+          ))}
           {isProcessing && !isLLMBusy && (
             <Typography color="primary" sx={{ mt: 2, fontStyle: 'italic' }}>{`Thinking${thinkingDots}`}</Typography>
           )}
@@ -753,6 +765,15 @@ const ChatContent = ({
         </CardContent>
       </Card>
       <Message message={message} />
+      <TokenLimitDialog
+        open={!!tokenLimitPrompt?.open}
+        signedIn={!!tokenLimitPrompt?.signedIn}
+        byokEnabled={tokenLimitPrompt?.byokEnabled !== false}
+        onCreateAccount={() => onTokenLimitAction('createAccount')}
+        onSetupByok={() => onTokenLimitAction('setupByok')}
+        onUpgrade={() => onTokenLimitAction('upgrade')}
+        onDismiss={onTokenLimitDismiss}
+      />
     </Box>
   );
 };

@@ -238,6 +238,16 @@ describe('ChatContent', () => {
     expect(scrollToBottom).toHaveBeenCalledWith('auto');
   });
 
+  it('renders inline token-limit notices in the transcript', () => {
+    renderChatContent({
+      chatNotices: [{ id: 'notice-1', text: "Today's free Assistant tokens are used up." }],
+    });
+
+    expect(
+      screen.getByText("Today's free Assistant tokens are used up."),
+    ).toBeInTheDocument();
+  });
+
   it('enables auto-scroll when the scroll-to-latest button is clicked', () => {
     const scrollToBottom = vi.fn();
     const setAutoScrollEnabled = vi.fn();

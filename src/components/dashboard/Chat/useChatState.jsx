@@ -35,6 +35,13 @@ export const useChatState = (initialCurrentMessage = '') => {
   // Data states
   const [histories, setHistories] = useState([]);
   const [linkData, setLinkData] = useState([]);
+  const [tokenLimitPrompt, setTokenLimitPrompt] = useState({
+    open: false,
+    reason: '',
+    signedIn: false,
+    byokEnabled: true,
+  });
+  const [chatNotices, setChatNotices] = useState([]);
   const [llmRunnerType, setLlmRunnerType] = useState('TurboLLM');
   const [isHoveringMessages, setIsHoveringMessages]=useState(false);
   const [isInputFocused, setIsInputFocused]=useState(false);
@@ -129,6 +136,10 @@ export const useChatState = (initialCurrentMessage = '') => {
     setHistories,
     linkData,
     setLinkData,
+    tokenLimitPrompt,
+    setTokenLimitPrompt,
+    chatNotices,
+    setChatNotices,
     llmRunnerType,
     setLlmRunnerType,
 

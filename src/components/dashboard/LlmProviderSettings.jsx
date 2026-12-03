@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
   Alert,
@@ -43,7 +43,9 @@ const notifyChat = (hasConfig) => {
  * write-only from the browser's point of view: it is never read back, and the
  * form only shows whether a key is stored plus its last four characters.
  */
-function LlmProviderSettings({ siteId, apiUser, onChanged }) {
+function LlmProviderSettings({ siteId, apiUser, onChanged, focusRequest }) {
+  const sectionRef = useRef(null);
+  const providerInputRef = useRef(null);
   const [providers, setProviders] = useState([]);
   const [enabled, setEnabled] = useState(null);
   const [config, setConfig] = useState(null);
@@ -227,6 +229,18 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
     }
   };
 
+  useEffect(() => {
+    if (focusRequest?.section !== 'byok') return undefined;
+    if (loading || enabled === false) return undefined;
+
+    const timer = setTimeout(() => {
+      sectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      providerInputRef.current?.focus?.();
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [focusRequest, loading, enabled]);
+
   if (!apiUser || !apiUser.userID || apiUser.userID === 'default') return null;
   if (enabled === false) return null;
   if (loading) {
@@ -241,7 +255,7 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
   return (
     <>
       <Divider sx={{ my: 3 }} />
-      <Box sx={{ width: '100%' }}>
+      <Box ref={sectionRef} sx={{ width: '100%' }}>
         <Typography variant="h6" component="h2" gutterBottom>
           AI Provider (Bring Your Own Key)
         </Typography>
@@ -263,6 +277,7 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
               fullWidth
               label="Provider"
               value={providerId}
+              inputRef={providerInputRef}
               onChange={handleProviderChange}
             >
               {providers.map((provider) => (
