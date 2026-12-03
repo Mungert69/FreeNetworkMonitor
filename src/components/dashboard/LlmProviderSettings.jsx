@@ -21,7 +21,6 @@ import {
 } from './ServiceAPI';
 
 const DEFAULT_PROVIDER = 'openai';
-const DEFAULT_CONTEXT_TOKENS = 32000;
 const DEFAULT_RESPONSE_TOKENS = 4000;
 
 const REASONING_OPTIONS = [
@@ -56,7 +55,6 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
   const [topP, setTopP] = useState('');
   const [supportsFunctionCalling, setSupportsFunctionCalling] = useState(true);
   const [useToolRoleForFunctionResponses, setUseToolRoleForFunctionResponses] = useState(true);
-  const [maxContextTokens, setMaxContextTokens] = useState(DEFAULT_CONTEXT_TOKENS);
   const [maxResponseTokens, setMaxResponseTokens] = useState(DEFAULT_RESPONSE_TOKENS);
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -71,14 +69,10 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
 
   const hasStoredKeyForProvider = !!config?.hasApiKey && config.provider === providerId;
   const keyRequired = !!selectedProvider?.requiresApiKey && !hasStoredKeyForProvider;
-  const contextTokens = Number(maxContextTokens);
   const responseTokens = Number(maxResponseTokens);
   const limitsValid =
-    Number.isFinite(contextTokens) &&
-    contextTokens >= 1024 &&
     Number.isFinite(responseTokens) &&
-    responseTokens >= 64 &&
-    responseTokens < contextTokens;
+    responseTokens >= 64;
   const temperatureValid =
     temperature === '' || (Number(temperature) >= 0 && Number(temperature) <= 2);
   const topPValid =
@@ -118,7 +112,6 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
           setTopP(savedConfig.topP ?? '');
           setSupportsFunctionCalling(!!savedConfig.supportsFunctionCalling);
           setUseToolRoleForFunctionResponses(savedConfig.useToolRoleForFunctionResponses !== false);
-          setMaxContextTokens(savedConfig.maxContextTokens || DEFAULT_CONTEXT_TOKENS);
           setMaxResponseTokens(savedConfig.maxResponseTokens || DEFAULT_RESPONSE_TOKENS);
         } else if (providerList.length > 0) {
           const provider = providerList.find((entry) => entry.id === DEFAULT_PROVIDER) || providerList[0];
@@ -164,7 +157,6 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
     topP: topP === '' ? null : Number(topP),
     supportsFunctionCalling,
     useToolRoleForFunctionResponses,
-    maxContextTokens: contextTokens,
     maxResponseTokens: responseTokens,
   });
 
@@ -178,7 +170,6 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
     setTopP(view.topP ?? '');
     setSupportsFunctionCalling(!!view.supportsFunctionCalling);
     setUseToolRoleForFunctionResponses(view.useToolRoleForFunctionResponses !== false);
-    setMaxContextTokens(view.maxContextTokens || DEFAULT_CONTEXT_TOKENS);
     setMaxResponseTokens(view.maxResponseTokens || DEFAULT_RESPONSE_TOKENS);
     setApiKey('');
   };
@@ -366,26 +357,15 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
             </Grid>
           )}
 
-          <Grid item xs={12} md={6}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Context tokens"
-              value={maxContextTokens}
-              onChange={(event) => setMaxContextTokens(event.target.value)}
-              error={!Number.isFinite(contextTokens) || contextTokens < 1024}
-              helperText="Maximum prompt + response tokens for the model."
-            />
-          </Grid>
-          <Grid item xs={12} md={6}>
+          <Grid item xs={12}>
             <TextField
               fullWidth
               type="number"
               label="Response tokens"
               value={maxResponseTokens}
               onChange={(event) => setMaxResponseTokens(event.target.value)}
-              error={!Number.isFinite(responseTokens) || responseTokens < 64 || responseTokens >= contextTokens}
-              helperText="Maximum tokens the model may return per reply. Must be less than context tokens."
+              error={!Number.isFinite(responseTokens) || responseTokens < 64}
+              helperText="Maximum tokens the model may return per reply. Context size is managed by the expert and provider."
             />
           </Grid>
 
