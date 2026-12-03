@@ -20,6 +20,24 @@ The popup must:
 - Preserve the user's existing runner-specific conversations, including the TurboLLM session.
 - Follow SRP/SOLID ownership boundaries rather than adding history logic to the runner/replay classes.
 
+### 1.1 Implementation status (2026-12-03)
+
+Implemented in the current repositories:
+
+- `NetworkMonitorService`: structured `</llm-token-limit>` frame and runner-switch detection.
+- `NetworkMonitorLib`: `HistoryFromSessionId` contract field and copy support.
+- `NetworkMonitorLLM`: `ISessionHistoryHandoff`, factory seeding, and start-time orchestration.
+- `FreeNetworkMonitor`: token-limit dialog, navigation events, inline notice, and conversation-preserving BYOK switches.
+- `NetworkMonitorChatRazorLib` and `QuantumSecure`: MAUI token-limit handling, modal, notice, and styling.
+- Container/app versions were patch-bumped for the touched projects.
+
+Design details that are more specific than the original plan:
+
+- `Dashboard` owns the `open-account-dialog` listener and forwards the request to `MiniProfile` and `ProfileDialog`.
+- Logged-in users open the in-page Profile/Subscription views. Logged-out “View plans” navigates to the existing `/subscription/` page because `ProfileDialog` is only available to signed-in users.
+- `LLMFactory` exposes `GetSeededHistoryDisplayName` so `LLMService` can create the new session with the copied name and metadata rather than recreating an unnamed history.
+- MAUI create-account uses `/start-login-proxy`; BYOK uses `/dashboard?initView=profile&section=byok`; upgrade uses `/dashboard?initViewSub=true`; logged-out plans use `/subscription/`.
+
 ---
 
 ## 2. Scope
@@ -47,9 +65,9 @@ The popup must:
 
 ---
 
-## 3. Current behaviour
+## 3. Behaviour before this change
 
-1. `NetworkMonitorService/Services/LLMService.cs:929-939` checks `tokensRemaining <= 0` for token-limited runners.
+1. `NetworkMonitorService/Services/LLMService.cs` checked `tokensRemaining <= 0` for token-limited runners.
 2. It builds a plain-text `</llm-error>` message mentioning TurboLLM, HugLLM and TestLLM.
 3. `FreeNetworkMonitor/src/components/dashboard/Chat/useWebSocket.jsx:262-268` turns that into a persistent notistack error snackbar.
 4. `Message.jsx` displays it as text only; no actions or navigation.
@@ -246,22 +264,26 @@ window.dispatchEvent(new CustomEvent('open-account-dialog', {
 }));
 ```
 
-Ownership:
+Ownership as implemented:
 
-- `MiniProfile` / `Dashboard` listens for `open-account-dialog` and opens the existing `ProfileDialog`.
+- `Dashboard` listens for `open-account-dialog`, stores a request with a nonce, and forwards it to `MiniProfile`.
+- `MiniProfile` opens `ProfileDialog` and passes the requested section.
 - `ProfileDialog` receives the requested view: `profile` or `subscription`.
 - When `section === 'byok'`, `LlmProviderSettings` scrolls itself into view and focuses the provider field.
 
-Action mapping:
+Action mapping as implemented:
 
-| Action | Event detail |
+| Action | Actual behaviour |
 |---|---|
-| Create a free account | Start existing FusionAuth login flow. |
-| Set up your own model | `{ view: 'profile', section: 'byok' }` |
-| Upgrade plan | `{ view: 'subscription' }` |
-| View plans (logged out) | `{ view: 'subscription' }` |
+| Create a free account | Navigates to `/start-login-proxy`, which starts the existing FusionAuth login flow. |
+| Set up your own model | Dispatches `{ view: 'profile', section: 'byok' }`; `Dashboard` opens the in-page BYOK view. |
+| Upgrade plan | Dispatches `{ view: 'subscription' }`; `Dashboard` opens the in-page subscription view. |
+| View plans (logged out) | Navigates to `/subscription/`. The in-page `ProfileDialog` is only available to signed-in users. |
 
-For compatibility with embedded/browser contexts, the same actions may fall back to the existing absolute-URL pattern if the in-page dialog is unavailable. The web dashboard uses the in-page dialog by default.
+Outside the dashboard, the same actions fall back to dashboard URLs:
+
+- BYOK: `/dashboard?initView=profile&section=byok`
+- Upgrade: `/dashboard?initViewSub=true`
 
 ### 7.4 Inline notice
 
@@ -532,24 +554,26 @@ No new responsibility is added to `ILLMRunner` or `ReplayHistory`.
 
 ### Decision
 
-Implement as a second phase unless it fits the same release comfortably.
+Implemented in this change.
 
-### Phase 2 design
+### Implementation
 
-- Add a `</llm-token-limit>` branch to `WebSocketService.ProcessControlMessage`.
-- Store a `TokenLimitPrompt` model in `ChatStateService`.
-- Add a modal/overlay component to `Chat.razor` or a child component.
-- Use the existing external link pattern for navigation:
-  - Create account: existing login link.
-  - View plans / Upgrade: `AppConstants.FrontendUrl/dashboard?initViewSub=true`
-  - BYOK: `AppConstants.FrontendUrl/dashboard` plus a new deep-link parameter if needed, e.g. `?initView=profile&section=byok`
-- Ensure links open in a browser/webview as the app already does for external pages.
-- Add the same inline notice after dismissal.
+- `WebSocketService.ProcessControlMessage` handles `</llm-token-limit>`, parses the JSON payload, and falls back to a generic error for malformed payloads.
+- `ChatStateService` stores `TokenLimitPrompt` and `TokenLimitNotice`.
+- `Chat.razor` renders the modal and the inline notice after dismissal.
+- Modal navigation links:
+  - Create account: `AppConstants.FrontendUrl/start-login-proxy`
+  - View plans (logged out): `AppConstants.FrontendUrl/subscription/`
+  - Upgrade: `AppConstants.FrontendUrl/dashboard?initViewSub=true`
+  - BYOK: `AppConstants.FrontendUrl/dashboard?initView=profile&section=byok`
+- The dashboard now parses `initView=profile` and `section=byok`, so the MAUI BYOK deep link opens the profile dialog on the correct section.
+- Modal and notice styling lives in `QuantumSecure/wwwroot/css/chat.css`.
+- Links use normal external anchors, matching the existing MAUI browser/webview navigation pattern.
 
 ### Compatibility
 
 - The new backend frame is safe for older MAUI clients because unknown `</llm-...>` messages are ignored.
-- Until phase 2 ships, MAUI users will not see the new guidance. Acceptable only if phase 2 follows promptly.
+- Current MAUI clients now show the guidance modal.
 
 ---
 
@@ -584,11 +608,20 @@ Implement as a second phase unless it fits the same release comfortably.
 - BYOK switch preserves the conversation id and does not send `<|REMOVE_SESSION|>`.
 - Existing TurboLLM history remains available under TurboLLM.
 
-### MAUI (phase 2)
+### MAUI
 
 - New frame opens the modal.
 - Buttons open the correct external pages.
 - Dismissal adds the inline notice.
+
+### Verification run (2026-12-03)
+
+- `NetworkMonitorLLM` build: passed.
+- Relevant `NetworkMonitorLLM` tests: 19/19 passed.
+- `NetworkMonitorService` build: passed.
+- Relevant `NetworkMonitorService` tests: 31/31 passed.
+- `NetworkMonitorChatRazorLib-Linux` build: passed.
+- Frontend automated tests were not run because Node.js/npm is unavailable in this environment.
 
 ---
 
@@ -598,7 +631,7 @@ Implement as a second phase unless it fits the same release comfortably.
 2. The popup copy never mentions HugLLM, TestLLM, TurboLLM, or “demo” tokens.
 3. Anonymous users are guided to create a free account and view plans.
 4. Signed-in users are guided first to BYOK, with upgrade as the secondary option.
-5. BYOK and upgrade actions open the existing in-page profile/subscription views.
+5. Signed-in BYOK and upgrade actions open the existing in-page profile/subscription views; logged-out “View plans” opens `/subscription/`.
 6. Dismissing the popup produces a neutral inline chat notice.
 7. Saving a BYOK provider switches to `ByokLLM` without losing the current conversation.
 8. The original TurboLLM session and history remain available for later use.
@@ -613,6 +646,6 @@ Implement as a second phase unless it fits the same release comfortably.
 1. The frontend conversation id remains stable across the BYOK switch; only the backend runner-scoped session id changes.
 2. The TurboLLM and ByokLLM histories are intentionally separate after the switch. Switching back to TurboLLM returns to the original TurboLLM thread, not the later Byok transcript.
 3. The popup may reappear on a later rejected send after dismissal.
-4. “View plans” for anonymous users opens the existing subscription view, which already handles the login-first flow.
-5. MAUI phase 2 is acceptable to follow the web implementation, provided no release ships without a plan to add it.
+4. “View plans” for anonymous users opens `/subscription/`, which already handles the login-first flow.
+5. MAUI guidance is implemented in this change; older clients ignore the new frame until updated.
 6. No automatic retry of the rejected message is required.
