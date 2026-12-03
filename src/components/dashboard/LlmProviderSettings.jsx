@@ -71,10 +71,14 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
 
   const hasStoredKeyForProvider = !!config?.hasApiKey && config.provider === providerId;
   const keyRequired = !!selectedProvider?.requiresApiKey && !hasStoredKeyForProvider;
+  const contextTokens = Number(maxContextTokens);
+  const responseTokens = Number(maxResponseTokens);
   const limitsValid =
-    maxContextTokens >= 1024 &&
-    maxResponseTokens >= 64 &&
-    maxResponseTokens < maxContextTokens;
+    Number.isFinite(contextTokens) &&
+    contextTokens >= 1024 &&
+    Number.isFinite(responseTokens) &&
+    responseTokens >= 64 &&
+    responseTokens < contextTokens;
   const temperatureValid =
     temperature === '' || (Number(temperature) >= 0 && Number(temperature) <= 2);
   const topPValid =
@@ -160,8 +164,8 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
     topP: topP === '' ? null : Number(topP),
     supportsFunctionCalling,
     useToolRoleForFunctionResponses,
-    maxContextTokens: Number(maxContextTokens),
-    maxResponseTokens: Number(maxResponseTokens),
+    maxContextTokens: contextTokens,
+    maxResponseTokens: responseTokens,
   });
 
   const applySavedConfig = (view) => {
@@ -369,7 +373,7 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
               label="Context tokens"
               value={maxContextTokens}
               onChange={(event) => setMaxContextTokens(event.target.value)}
-              error={maxContextTokens < 1024}
+              error={!Number.isFinite(contextTokens) || contextTokens < 1024}
               helperText="Maximum prompt + response tokens for the model."
             />
           </Grid>
@@ -380,8 +384,8 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
               label="Response tokens"
               value={maxResponseTokens}
               onChange={(event) => setMaxResponseTokens(event.target.value)}
-              error={maxResponseTokens < 64 || maxResponseTokens >= maxContextTokens}
-              helperText="Maximum tokens the model may return per reply."
+              error={!Number.isFinite(responseTokens) || responseTokens < 64 || responseTokens >= contextTokens}
+              helperText="Maximum tokens the model may return per reply. Must be less than context tokens."
             />
           </Grid>
 
