@@ -4,10 +4,8 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
   CircularProgress,
   Divider,
-  FormControlLabel,
   Grid,
   MenuItem,
   Stack,
@@ -58,9 +56,6 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
     [providers, providerId],
   );
 
-  const isLocal = !!selectedProvider?.isLocal;
-  // A stored key only satisfies the current form when it belongs to the
-  // selected provider. Switching providers must prompt for a new key.
   const hasStoredKeyForProvider = !!config?.hasApiKey && config.provider === providerId;
   const keyRequired = !!selectedProvider?.requiresApiKey && !hasStoredKeyForProvider;
   const limitsValid =
@@ -255,29 +250,35 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
               label="Model"
               value={model}
               onChange={(event) => setModel(event.target.value)}
-              helperText={selectedProvider ? `Default: ${selectedProvider.defaultModel}` : ''}
+              helperText={
+                selectedProvider
+                  ? `Default: ${selectedProvider.defaultModel}${
+                      selectedProvider.chatCompletionsUrl
+                        ? ` · Endpoint: ${selectedProvider.chatCompletionsUrl}`
+                        : ''
+                    }`
+                  : ''
+              }
             />
           </Grid>
 
-          {!isLocal && (
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                type="password"
-                autoComplete="new-password"
-                label={hasStoredKeyForProvider ? 'Replace API key (leave blank to keep)' : 'API key'}
-                value={apiKey}
-                onChange={(event) => setApiKey(event.target.value)}
-                helperText={
-                  hasStoredKeyForProvider
-                    ? `A key is saved ending ${config.keyLast4 || '••••'}. Leave blank to keep it.`
-                    : selectedProvider?.docsUrl
-                      ? `Get a key at ${selectedProvider.docsUrl}`
-                      : 'Your key is encrypted before it is stored.'
-                }
-              />
-            </Grid>
-          )}
+          <Grid item xs={12}>
+            <TextField
+              fullWidth
+              type="password"
+              autoComplete="new-password"
+              label={hasStoredKeyForProvider ? 'Replace API key (leave blank to keep)' : 'API key'}
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+              helperText={
+                hasStoredKeyForProvider
+                  ? `A key is saved ending ${config.keyLast4 || '••••'}. Leave blank to keep it.`
+                  : selectedProvider?.docsUrl
+                    ? `Get a key at ${selectedProvider.docsUrl}`
+                    : 'Your key is encrypted before it is stored.'
+              }
+            />
+          </Grid>
 
           <Grid item xs={12} md={6}>
             <TextField
@@ -302,27 +303,11 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
             />
           </Grid>
 
-          <Grid item xs={12} md={6}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={supportsFunctionCalling}
-                  onChange={(event) => setSupportsFunctionCalling(event.target.checked)}
-                />
-              }
-              label="Use structured tool calls"
-            />
-          </Grid>
-          <Grid item xs={12} md={6}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={useToolRoleForFunctionResponses}
-                  onChange={(event) => setUseToolRoleForFunctionResponses(event.target.checked)}
-                />
-              }
-              label="Send tool results with the tool role"
-            />
+          <Grid item xs={12}>
+            <Typography variant="body2" color="text.secondary">
+              Function-calling mode and tool-role behaviour are controlled by the selected
+              expert&apos;s appsettings.
+            </Typography>
           </Grid>
         </Grid>
 
