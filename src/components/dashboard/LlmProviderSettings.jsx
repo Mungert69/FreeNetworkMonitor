@@ -24,6 +24,16 @@ const DEFAULT_PROVIDER = 'openai';
 const DEFAULT_CONTEXT_TOKENS = 32000;
 const DEFAULT_RESPONSE_TOKENS = 4000;
 
+const REASONING_OPTIONS = [
+  { value: 'auto', label: 'Auto (provider default)' },
+  { value: 'none', label: 'None' },
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'xhigh', label: 'Extra high' },
+  { value: 'max', label: 'Max' },
+];
+
 const notifyChat = (hasConfig) => {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent('byok-config-changed', { detail: { hasConfig } }));
@@ -41,6 +51,9 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
   const [providerId, setProviderId] = useState(DEFAULT_PROVIDER);
   const [model, setModel] = useState('');
   const [apiKey, setApiKey] = useState('');
+  const [reasoningEffort, setReasoningEffort] = useState('auto');
+  const [temperature, setTemperature] = useState('');
+  const [topP, setTopP] = useState('');
   const [supportsFunctionCalling, setSupportsFunctionCalling] = useState(true);
   const [useToolRoleForFunctionResponses, setUseToolRoleForFunctionResponses] = useState(true);
   const [maxContextTokens, setMaxContextTokens] = useState(DEFAULT_CONTEXT_TOKENS);
@@ -62,6 +75,11 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
     maxContextTokens >= 1024 &&
     maxResponseTokens >= 64 &&
     maxResponseTokens < maxContextTokens;
+  const temperatureValid =
+    temperature === '' || (Number(temperature) >= 0 && Number(temperature) <= 2);
+  const topPValid =
+    topP === '' || (Number(topP) >= 0 && Number(topP) <= 1);
+  const optionsValid = limitsValid && temperatureValid && topPValid;
 
   const userId = apiUser?.userID;
 
@@ -91,6 +109,9 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
           const effectiveProvider = savedProvider || fallbackProvider;
           setProviderId(effectiveProvider?.id || DEFAULT_PROVIDER);
           setModel(savedConfig.model || effectiveProvider?.defaultModel || '');
+          setReasoningEffort(savedConfig.reasoningEffort || 'auto');
+          setTemperature(savedConfig.temperature ?? '');
+          setTopP(savedConfig.topP ?? '');
           setSupportsFunctionCalling(!!savedConfig.supportsFunctionCalling);
           setUseToolRoleForFunctionResponses(savedConfig.useToolRoleForFunctionResponses !== false);
           setMaxContextTokens(savedConfig.maxContextTokens || DEFAULT_CONTEXT_TOKENS);
@@ -99,6 +120,9 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
           const provider = providerList.find((entry) => entry.id === DEFAULT_PROVIDER) || providerList[0];
           setProviderId(provider.id);
           setModel(provider.defaultModel || '');
+          setReasoningEffort('auto');
+          setTemperature('');
+          setTopP('');
           setSupportsFunctionCalling(provider.supportsStructuredTools !== false);
         }
       })
@@ -119,6 +143,9 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
     const provider = providers.find((entry) => entry.id === nextId);
     setProviderId(nextId);
     setModel(provider?.defaultModel || '');
+    setReasoningEffort('auto');
+    setTemperature('');
+    setTopP('');
     setSupportsFunctionCalling(provider?.supportsStructuredTools !== false);
     setApiKey('');
     setStatus(null);
@@ -128,6 +155,9 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
     provider: providerId,
     model: model.trim(),
     apiKey: apiKey.trim() ? apiKey.trim() : null,
+    reasoningEffort,
+    temperature: temperature === '' ? null : Number(temperature),
+    topP: topP === '' ? null : Number(topP),
     supportsFunctionCalling,
     useToolRoleForFunctionResponses,
     maxContextTokens: Number(maxContextTokens),
@@ -139,6 +169,9 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
     setConfig(view);
     setProviderId(view.provider || providerId);
     setModel(view.model || model);
+    setReasoningEffort(view.reasoningEffort || 'auto');
+    setTemperature(view.temperature ?? '');
+    setTopP(view.topP ?? '');
     setSupportsFunctionCalling(!!view.supportsFunctionCalling);
     setUseToolRoleForFunctionResponses(view.useToolRoleForFunctionResponses !== false);
     setMaxContextTokens(view.maxContextTokens || DEFAULT_CONTEXT_TOKENS);
@@ -147,7 +180,7 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
   };
 
   const handleSave = async () => {
-    if (!limitsValid || (keyRequired && !apiKey.trim())) return;
+    if (!optionsValid || (keyRequired && !apiKey.trim())) return;
     setSaving(true);
     setStatus(null);
     try {
@@ -166,7 +199,7 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
   };
 
   const handleTest = async () => {
-    if (!limitsValid || (keyRequired && !apiKey.trim())) return;
+    if (!optionsValid || (keyRequired && !apiKey.trim())) return;
     setTesting(true);
     setStatus(null);
     try {
@@ -280,6 +313,55 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
             />
           </Grid>
 
+          {selectedProvider?.supportsReasoningEffort !== false && (
+            <Grid item xs={12} md={4}>
+              <TextField
+                select
+                fullWidth
+                label="Reasoning effort"
+                value={reasoningEffort}
+                onChange={(event) => setReasoningEffort(event.target.value)}
+                helperText="Auto keeps the provider/model default."
+              >
+                {REASONING_OPTIONS.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+          )}
+
+          {selectedProvider?.supportsTemperature !== false && (
+            <Grid item xs={12} md={4}>
+              <TextField
+                fullWidth
+                type="number"
+                label="Temperature (optional)"
+                value={temperature}
+                onChange={(event) => setTemperature(event.target.value)}
+                error={!temperatureValid}
+                helperText="0–2. Leave blank for the provider default."
+                inputProps={{ min: 0, max: 2, step: 0.1 }}
+              />
+            </Grid>
+          )}
+
+          {selectedProvider?.supportsTopP !== false && (
+            <Grid item xs={12} md={4}>
+              <TextField
+                fullWidth
+                type="number"
+                label="Top P (optional)"
+                value={topP}
+                onChange={(event) => setTopP(event.target.value)}
+                error={!topPValid}
+                helperText="0–1. Leave blank for the provider default."
+                inputProps={{ min: 0, max: 1, step: 0.05 }}
+              />
+            </Grid>
+          )}
+
           <Grid item xs={12} md={6}>
             <TextField
               fullWidth
@@ -315,14 +397,14 @@ function LlmProviderSettings({ siteId, apiUser, onChanged }) {
           <Button
             variant="contained"
             onClick={handleSave}
-            disabled={saving || testing || deleting || !limitsValid || (keyRequired && !apiKey.trim())}
+            disabled={saving || testing || deleting || !optionsValid || (keyRequired && !apiKey.trim())}
           >
             {saving ? 'Saving…' : 'Save provider'}
           </Button>
           <Button
             variant="outlined"
             onClick={handleTest}
-            disabled={saving || testing || deleting || !limitsValid || (keyRequired && !apiKey.trim())}
+            disabled={saving || testing || deleting || !optionsValid || (keyRequired && !apiKey.trim())}
           >
             {testing ? 'Testing…' : 'Test key'}
           </Button>
