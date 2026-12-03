@@ -5,7 +5,8 @@
   "private": true,
   "overrides": {
     "prismjs": "^1.30.0",
-    "react-router": "^8.3.0"
+    "react-router": "^8.3.0",
+    "ws": "^8.23.1"
   },
   "dependencies": {
     "@emotion/cache": "^11.14.0",
