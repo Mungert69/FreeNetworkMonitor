@@ -17,7 +17,7 @@ import Footer from './Footer';
 import useClasses from "../dashboard/useClasses";
 import { FaDiscord } from "react-icons/fa";
 import Button from '@mui/material/Button';
-import DeferredArticle from './DeferredArticle';
+import DeferredQuantumHub from './DeferredQuantumHub';
 import { homeMetadata } from '../../public-page-metadata.mjs';
 import DashboardAppBar from '../dashboard/DashboardAppBar';
 import DashboardDrawer from '../dashboard/DashboardDrawer';
@@ -90,6 +90,27 @@ const HeroSection = React.memo(() => {
             >
                 Are You Ready For Quantum Security?
             </Typography>
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 2,
+                    justifyContent: { xs: 'center', md: 'flex-start' },
+                }}
+            >
+                <Button
+                    variant="contained"
+                    color="secondary"
+                    size="large"
+                    href="/library/quantum-secure/"
+                    sx={{ fontWeight: 700 }}
+                >
+                    Read the December PQC brief
+                </Button>
+                <Button variant="outlined" size="large" href="/library/">
+                    Browse the library
+                </Button>
+            </Box>
         </Grid>
         <Grid sx={{ display: "flex", justifyContent: "center" }} size={{ xs: 12, md: 5 }}>
             <Box sx={{ width: { xs: 220, md: 320 }, height: { xs: 180, md: 260 } }}>
@@ -962,13 +983,9 @@ const ProductDetail = () => {
                 <Container maxWidth={false} className={classes.container}>
                     {/* Hero Section */}
                     <HeroSection />
-                    <Paper variant="outlined" sx={{ p: 5, mb: 6, borderRadius: 4 }}>
-                      <Typography variant="h5" component="h2" gutterBottom>Quantum readiness, backed by continuous monitoring</Typography>
-                      <Typography color="text.secondary" sx={{ mb: 3 }}>Test post-quantum TLS and certificate support, investigate your network with security tools, and ask specialist AI experts to explain the results. Keep watching your services with monitoring, alerts and reports.</Typography>
-                      <Button href="/docs/quantum/" variant="contained" sx={{ mr: 3, mb: 2 }}>Explore quantum readiness</Button>
-                      <Button href="/features/#security-diagnostics" variant="outlined" sx={{ mr: 3, mb: 2 }}>Security and AI features</Button>
-                      <Button href="/docs/platforms/" sx={{ mb: 2 }}>Choose an agent</Button>
-                    </Paper>
+                    <Box sx={{ mb: { xs: 6, md: 8 } }}>
+                        <DeferredQuantumHub onAssistant={sendToAssistant} />
+                    </Box>
                     <Grid container justifyContent="center" sx={{ mb: 4 }}>
                         <Grid size={{ xs: 12, md: 10 }}>
                             <Alert severity="warning">
@@ -1068,10 +1085,6 @@ const ProductDetail = () => {
                             </Button>
                         </Grid>
                     </Grid>
-                    <Divider sx={{ my: 6 }} />
-                    <Box sx={{ mt: 6 }}>
-                        <DeferredArticle />
-                    </Box>
                     <Divider sx={{ my: 6 }} />
                     <Footer />
 

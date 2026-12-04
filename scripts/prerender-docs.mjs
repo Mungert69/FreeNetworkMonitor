@@ -11,6 +11,7 @@ import {
   downloads,
   headingId,
 } from "../src/components/help/catalog.mjs";
+import { libraryGuides, libraryGroups, libraryPath } from "../src/components/library/catalog.mjs";
 import { homeMetadata, plansMetadata } from "../src/public-page-metadata.mjs";
 import { featureIntro, featureHighlights } from "../src/components/help/feature-highlights.mjs";
 import { canonicalPublicPath } from "../src/site-pages.mjs";
@@ -41,10 +42,18 @@ const cards = (items) =>
         `<section><h2>${link(`/docs/${g.slug}`, g.title)}</h2><p>${esc(g.summary)}</p></section>`,
     )
     .join("");
+const libraryCards = (items) =>
+  items
+    .map(
+      (g) =>
+        `<section><h2>${link(libraryPath(g.slug), g.title)}</h2><p>${esc(g.summary)}</p></section>`,
+    )
+    .join("");
 const nav = `<nav aria-label="Product help">${[
   ["/", "Home"],
   ["/features", "Features"],
   ["/docs", "Guides"],
+  ["/library", "Library"],
   ["/download", "Get an agent"],
   ["/faq", "FAQ"],
   ["/subscription", "Plans"],
@@ -57,7 +66,7 @@ const pages = [
     path: "/",
     title: homeMetadata.title,
     summary: homeMetadata.summary,
-    body: `<h2>Quantum readiness, backed by continuous monitoring</h2><p>Test post-quantum TLS and certificate support, investigate your network with security tools, and ask specialist AI experts to explain the results. Keep watching your services with monitoring, alerts and reports.</p><p>${link("/docs/quantum", "Explore quantum readiness")} · ${link("/features#security-diagnostics", "Security and AI features")}</p><h2>Monitor from the location you choose</h2><p>Use Linux, Windows, Android or ESP32 agents to monitor websites, local services and supported Bluetooth sensors. View measurements, trends and failures on the website.</p>${cards(guides.filter(g => ["endpoints", "platforms", "sensors", "charts", "alerts", "reports", "assistant", "quantum"].includes(g.slug)))}<h2>Get started</h2><p>${link("/download", "Choose and enrol an agent")} · ${link("/docs/getting-started", "Set up your first monitor")} · ${link("/subscription", "Compare plans")}</p><h2>Quantum-Safe TLS: Practical Guide &amp; Playbook</h2>${renderToStaticMarkup(h(ReactMarkdown, { remarkPlugins: [remarkGfm], urlTransform: (url) => canonicalPublicPath(defaultUrlTransform(url)) }, await readFile("src/components/main/blog.md", "utf8")))}`,
+    body: `<p>${link("/library/quantum-secure", "Read the December PQC brief")} · ${link("/library", "Browse the library")}</p><h2>Quantum-secure your stack</h2><p>Browsers already negotiate post-quantum key exchange. Most origins do not. Pick your web server, OS, database or CDN and get the fix, the check that proves it and the automation that keeps it that way.</p><p>Roughly 70% of browser traffic to Cloudflare’s edge is protected with hybrid ML-KEM, while only about 15% of origin servers use it. The first US national-security deadline is 2027.</p>${libraryCards(libraryGuides.slice(0, 6))}<p>${link("/library", "Browse the library")} · ${link("https://blog.readyforquantum.com/posts/thepqcgapbrowsersarereadyoriginsarenot/", "Read the NSA brief")} · ${link("/docs/quantum", "Quantum readiness docs")}</p><h2>Monitor from the location you choose</h2><p>Use Linux, Windows, Android or ESP32 agents to monitor websites, local services and supported Bluetooth sensors. View measurements, trends and failures on the website.</p>${cards(guides.filter(g => ["endpoints", "platforms", "sensors", "charts", "alerts", "reports", "assistant", "quantum"].includes(g.slug)))}<h2>Get started</h2><p>${link("/download", "Choose and enrol an agent")} · ${link("/docs/getting-started", "Set up your first monitor")} · ${link("/subscription", "Compare plans")}</p>`,
   },
   {
     path: "/subscription",
@@ -133,6 +142,82 @@ for (const guide of guides) {
     type: "TechArticle",
   });
 }
+pages.push(
+  {
+    path: "/library",
+    title: "Quantum-secure library",
+    summary:
+      "Per-system guides to post-quantum TLS key exchange and certificate readiness, with the exact fix, the check that proves it and the automation that keeps it.",
+    body: `<h2>Start with the system you run</h2><p>These guides cover TLS key exchange and certificate properties. They do not cover data at rest, code signing, firmware validation or QKD.</p>${libraryGroups
+      .map((group) => {
+        const items = libraryGuides.filter((guide) => guide.group === group.id);
+        return items.length
+          ? `<h2>${esc(group.title)}</h2><p>${esc(group.description)}</p>${libraryCards(items)}`
+          : "";
+      })
+      .join("")}<h2>Check a system</h2><p>${link("/?assistant=open", "Open the assistant")} · ${link("/docs/quantum", "Quantum readiness docs")} · ${link("https://blog.readyforquantum.com/posts/thepqcgapbrowsersarereadyoriginsarenot/", "Read the NSA brief")}</p>`,
+    type: "CollectionPage",
+  },
+  {
+    path: "/library/quantum-secure",
+    title: "Quantum-secure your stack",
+    summary:
+      "Pick your web server, OS, database or CDN, apply the tested fix and prove the negotiated post-quantum TLS group.",
+    body: `<h2>Start with the hop you control</h2><p>Roughly 70% of browser traffic to Cloudflare’s edge uses hybrid post-quantum key exchange, while only about 15% of origin servers do. The edge and the origin are separate results.</p><h2>First three guides</h2>${libraryCards(libraryGuides.slice(0, 3))}<p>${link("/library", "Browse all guides")} · ${link("/?assistant=open", "Check a system")} · ${link("https://blog.readyforquantum.com/posts/thepqcgapbrowsersarereadyoriginsarenot/", "Read the NSA brief")}</p><h2>What the checks prove</h2><p><code>quantum</code> tests the session key exchange. <code>quantumcert</code> tests the certificate property. They are separate results. A classical result is not proof that the system cannot support post-quantum TLS.</p>`,
+    type: "CollectionPage",
+  },
+);
+
+for (const guide of libraryGuides) {
+  const content = await readFile(
+    `src/components/library/content/${guide.slug}.md`,
+    "utf8",
+  );
+  const sections = [...content.matchAll(/^## (.+)$/gm)];
+  const body = renderToStaticMarkup(
+    h(
+      ReactMarkdown,
+      {
+        remarkPlugins: [remarkGfm],
+        urlTransform: (url) => canonicalPublicPath(defaultUrlTransform(url)),
+        components: {
+          h2: ({ children }) =>
+            h("h2", { id: headingId(String(children)) }, children),
+        },
+      },
+      content,
+    ),
+  );
+  const faq = guide.questions?.length
+    ? guide.questions.map((question, index) => ({
+        question,
+        answer: guide.answers?.[index] || "",
+      }))
+    : null;
+  const faqBody = faq
+    ? `<h2>Common questions</h2>${faq
+        .map(
+          (item) =>
+            `<section><h3>${esc(item.question)}</h3><p>${esc(item.answer)}</p></section>`,
+        )
+        .join("")}`
+    : "";
+  pages.push({
+    path: libraryPath(guide.slug).replace(/\/$/, ""),
+    title: guide.title,
+    summary: guide.summary,
+    body: `<nav aria-label="On this page">${sections.map((m) => link(`#${headingId(m[1])}`, m[1])).join(" · ")}</nav><article>${body}</article>${faqBody}<h2>Keep exploring</h2>${libraryCards(
+      (guide.related || [])
+        .map((slug) => libraryGuides.find((item) => item.slug === slug))
+        .filter(Boolean)
+        .slice(0, 3),
+    )}<p>${link("/library", "Browse the library")} · ${link("/docs/quantum", "Quantum readiness docs")} · ${link("/?assistant=open", "Check a system")}</p>`,
+    type: "TechArticle",
+    faq,
+    lastVerified: guide.lastVerified,
+  });
+}
+
 const style = `<style id="nm-document-style">.nm-document h1{text-align:left}.nm-document nav{margin:1.5rem 0;line-height:2}.nm-document section{border-bottom:1px solid var(--nm-border);padding:1rem 0}.nm-document table{border-collapse:collapse;display:block;overflow:auto;max-width:100%}.nm-document th,.nm-document td{padding:.7rem;border:1px solid var(--nm-border);text-align:left}.nm-document pre{padding:1rem;background:var(--nm-paper);overflow:auto}.nm-document code{overflow-wrap:anywhere}.nm-document h2{margin-top:2rem}.nm-document{overflow-wrap:anywhere}</style>`;
 for (const page of pages) {
   const title = `${page.title} | Quantum Network Monitor`;
@@ -185,10 +270,35 @@ for (const page of pages) {
                   item: site + "/docs/",
                 },
               ]
-            : []),
+            : page.path.startsWith("/library")
+              ? [
+                  {
+                    "@type": "ListItem",
+                    position: 2,
+                    name: "Library",
+                    item: site + "/library/",
+                  },
+                  ...(page.path.startsWith("/library/quantum-secure/")
+                    ? [
+                        {
+                          "@type": "ListItem",
+                          position: 3,
+                          name: "Quantum-secure",
+                          item: site + "/library/quantum-secure/",
+                        },
+                      ]
+                    : []),
+                ]
+              : []),
           ...(page.path === "/" ? [] : [{
             "@type": "ListItem",
-            position: page.path.startsWith("/docs/") ? 3 : 2,
+            position: page.path.startsWith("/docs/")
+              ? 3
+              : page.path.startsWith("/library/quantum-secure/")
+                ? 4
+                : page.path.startsWith("/library")
+                  ? 3
+                  : 2,
             name: page.title,
             item: site + canonicalPublicPath(page.path),
           }]),
@@ -196,6 +306,20 @@ for (const page of pages) {
       },
     ],
   };
+  if (page.faq?.length) {
+    data["@graph"].push({
+      "@type": "FAQPage",
+      mainEntity: page.faq.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    });
+  }
+  if (page.type === "TechArticle" && page.lastVerified) {
+    data["@graph"][0].datePublished = page.lastVerified;
+    data["@graph"][0].dateModified = page.lastVerified;
+  }
   html = html.replace(
     "</head>",
     `<link rel="canonical" href="${esc(site + canonicalPublicPath(page.path))}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.summary)}"><meta property="og:url" content="${esc(site + canonicalPublicPath(page.path))}"><meta property="og:type" content="${page.type === "TechArticle" ? "article" : "website"}"><script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>${style}</head>`,

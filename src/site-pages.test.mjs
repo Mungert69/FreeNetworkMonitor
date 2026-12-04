@@ -12,3 +12,10 @@ test("generated public pages share directory URLs while preserving fragments and
     expect(canonicalPublicPath(path)).toBe(path);
   }
 });
+
+test("library guides use canonical trailing-slash paths at any depth", () => {
+  expect(canonicalPublicPath("/library")).toBe("/library/");
+  expect(canonicalPublicPath("/Library/Quantum-Secure/Nginx")).toBe("/library/quantum-secure/nginx/");
+  expect(canonicalPublicPath("/library/quantum-secure/nginx?utm=1")).toBe("/library/quantum-secure/nginx/?utm=1");
+  expect(canonicalPublicPath("/libraryx")).toBe("/libraryx");
+});

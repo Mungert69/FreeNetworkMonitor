@@ -1,10 +1,12 @@
 import { chmod, readFile, writeFile } from "node:fs/promises";
 import { publicPaths, canonicalPublicPath } from "../src/site-pages.mjs";
 import { guides } from "../src/components/help/catalog.mjs";
+import { libraryGuides, libraryPath } from "../src/components/library/catalog.mjs";
 
 const paths = [
   ...Object.values(publicPaths).filter(path => path !== "/"),
   ...guides.map(({ slug }) => `/docs/${slug}`),
+  ...libraryGuides.map(({ slug }) => libraryPath(slug)),
 ];
 const aliases = paths.map(path => {
   const canonical = canonicalPublicPath(path);

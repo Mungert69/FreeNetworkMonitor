@@ -1219,4 +1219,147 @@ export const extraFaqItems = [
     answer:
       "Copy the complete HTTPS URL, including its query parameters, but exclude the log prefix and any explanatory text after it. ESP32 prints a line beginning nm_enrollment: Sign in at and may append ; code ... after the URL. Use that short code only if the page requests it. Always use the URL from your current agent, not a sample URL or another device’s code.",
   },
+  {
+    id: "pqc-what-is",
+    group: "quantum",
+    guide: "quantum",
+    question: "What is post-quantum TLS?",
+    answer:
+      "It is TLS that uses a post-quantum or hybrid key exchange so a recorded session cannot be decrypted later by a quantum computer. The certificate signature is a separate property. Ready for Quantum tests the key exchange with the quantum endpoint and the certificate with quantumcert; it does not monitor QKD or data at rest.",
+  },
+  {
+    id: "pqc-nsa-warning",
+    group: "quantum",
+    question: "Does the NSA advisory mean my encryption is broken now?",
+    answer:
+      "No. The agencies said the recent research is not an immediate, widespread threat. The urgency is harvest-now-decrypt-later: data captured today can be decrypted later. The practical response is to inventory long-lived data, test the TLS hops you control and plan the migration before the 2027–2035 deadlines.",
+    href: "https://blog.readyforquantum.com/posts/thepqcgapbrowsersarereadyoriginsarenot/",
+    linkLabel: "Read the NSA brief",
+  },
+  {
+    id: "pqc-check-site",
+    group: "quantum",
+    guide: "quantum",
+    question: "How do I check whether my site uses post-quantum TLS?",
+    answer:
+      "Add the host on the quantum endpoint for key exchange and quantumcert for the certificate, from an agent that can reach the service. Test the origin, not only the CDN hostname. A classical result means the tested connection did not negotiate the group; it is not proof that the server cannot support it.",
+    href: "/library/quantum-secure/nginx/",
+    linkLabel: "Read the nginx guide",
+  },
+  {
+    id: "pqc-edge-origin",
+    group: "quantum",
+    question: "Why does my browser show post-quantum but my origin does not?",
+    answer:
+      "The browser-to-CDN edge and the CDN-to-origin hop are separate TLS connections. Cloudflare has reported roughly 70% of browser traffic to its edge using hybrid ML-KEM, while only about 15% of origins did. Test the public hostname and the origin separately, then fix the hop you control.",
+    href: "/library/quantum-secure/cloudflare/",
+    linkLabel: "Read the Cloudflare guide",
+  },
+  {
+    id: "pqc-certificate",
+    group: "quantum",
+    question: "Do I need a new TLS certificate to get post-quantum protection?",
+    answer:
+      "Not for the key exchange. A hybrid key exchange protects the session while the certificate can remain RSA or ECDSA. Post-quantum certificate signatures are a separate migration and depend on the issuer, chain and client trust store. Monitor the certificate property separately with quantumcert.",
+    href: "/library/quantum-secure/certificates/",
+    linkLabel: "Read the certificate guide",
+  },
+  {
+    id: "pqc-which-first",
+    group: "quantum",
+    question: "Which systems should I quantum-secure first?",
+    answer:
+      "Start with the internet-facing web edge: OpenSSL, nginx, Apache, Caddy, HAProxy, Envoy, Traefik or your CDN. Then move to operating systems, runtimes, databases and mail. Prioritise systems with long-lived or high-value data, and keep a classical fallback while you test.",
+    href: "/library/",
+    linkLabel: "Browse the library",
+  },
+  {
+    id: "pqc-not-auto-fix",
+    group: "quantum",
+    question: "Does Ready for Quantum fix the system for me?",
+    answer:
+      "No. It tests the connection, records the result and helps you investigate. You still apply the configuration change, keep a rollback and verify the result. The library guides provide tested patterns and the exact check, but the product does not push configuration or autonomously remediate.",
+    href: "/library/quantum-secure/evidence/",
+    linkLabel: "Read the evidence guide",
+  },
+  {
+    id: "pqc-ssh-vpn",
+    group: "quantum",
+    question: "Do the quantum checks cover SSH, WireGuard or IPsec?",
+    answer:
+      "No. The quantum and quantumcert endpoints test TLS key exchange and certificate properties. OpenSSH uses SSH key exchange, WireGuard uses Noise and IPsec uses IKE/ESP. Those are separate protocols with separate migration paths; do not present a TLS result as proof for them.",
+    href: "/library/quantum-secure/openssh/",
+    linkLabel: "Read the OpenSSH boundary guide",
+  },
+  {
+    id: "pqc-deadlines",
+    group: "quantum",
+    question: "What are the post-quantum migration deadlines?",
+    answer:
+      "US national security systems face 2027 for new commercial systems and 2030 for legacy phase-out. Federal high-value systems face 2030 for key establishment and 2031 for signatures. NIST expects quantum-vulnerable algorithms to be removed by 2035, and the UK plans full migration by 2035. Treat them as planning anchors, not a single deadline.",
+    href: "https://blog.readyforquantum.com/posts/faulttolerantquantumby2029whatchangesforencryption/",
+    linkLabel: "Read the deadline briefing",
+  },
+  {
+    id: "pqc-evidence",
+    group: "quantum",
+    question: "How do I prove a system has migrated?",
+    answer:
+      "Record the target, endpoint, agent, date and result. Keep the scope and exclusions, and re-test after a library, certificate or configuration change. A clean result is evidence for the tested connection, not a certification. Use reports and history to show the trend and the remaining gaps.",
+    href: "/library/quantum-secure/evidence/",
+    linkLabel: "Read the evidence guide",
+  },
+  {
+    id: "pqc-library-location",
+    group: "quantum",
+    question: "Where is the quantum-secure library?",
+    answer:
+      "It lives on the main site at readyforquantum.com/library/. The blog carries the news and strategy posts, while the library holds the per-system fixes and verification steps. That keeps one canonical guide per system and avoids competing copies across the two domains.",
+    href: "/library/",
+    linkLabel: "Open the library",
+  },
+  {
+    id: "pqc-nginx-how",
+    group: "quantum",
+    question: "How do I enable post-quantum TLS on nginx?",
+    answer:
+      "Build or install nginx against OpenSSL 3.5 or later, then set ssl_ecdh_curve to X25519MLKEM768:X25519:prime256v1, or use ssl_conf_command Groups. Keep a classical fallback, reload, and test the origin with openssl s_client or the quantum endpoint. A CDN test does not prove the origin.",
+    href: "/library/quantum-secure/nginx/",
+    linkLabel: "Read the nginx guide",
+  },
+  {
+    id: "pqc-windows-how",
+    group: "quantum",
+    question: "How do I enable post-quantum TLS on Windows Server or IIS?",
+    answer:
+      "Use Windows 11 24H2+ or Windows Server 2025 with the July 2026 update. Check Get-TlsEccCurve, enable the supported hybrid group by policy or Enable-TlsEccCurve, confirm the IIS certificate binding, then test the site. IIS inherits Schannel; there is no per-site group list.",
+    href: "/library/quantum-secure/windows-iis/",
+    linkLabel: "Read the Windows/IIS guide",
+  },
+  {
+    id: "pqc-cloudflare-origin",
+    group: "quantum",
+    question: "How do I test the origin behind Cloudflare?",
+    answer:
+      "Test the public hostname from an external agent and the origin hostname or IP from an agent inside the origin network. Use quantum for key exchange, quantumcert for the certificate and https for trust and expiry. The edge and origin are separate TLS connections; a green edge result does not cover the origin.",
+    href: "/library/quantum-secure/cloudflare/",
+    linkLabel: "Read the Cloudflare guide",
+  },
+  {
+    id: "pqc-openssl-auto",
+    group: "quantum",
+    question: "Does OpenSSL 3.5 enable hybrid TLS automatically?",
+    answer:
+      "OpenSSL 3.5 includes hybrid ML-KEM groups, and TLS 1.3 may prefer them by default, but the service must link that library and must not override the group list with a classical-only setting. Check the linked library, the service configuration and the negotiated group from a real client.",
+    href: "/library/quantum-secure/openssl/",
+    linkLabel: "Read the OpenSSL guide",
+  },
+  {
+    id: "pqc-add-check",
+    group: "quantum",
+    guide: "quantum",
+    question: "How do I add a post-quantum check to my monitoring?",
+    answer:
+      "Choose an agent that can reach the service, add the host on the quantum endpoint for key exchange and quantumcert for the certificate, keep https for trust and expiry, then confirm the first result. Record the agent and date. A recurring check is better than a one-off scan for evidence.",
+  },
 ];

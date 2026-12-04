@@ -4,6 +4,8 @@ export const publicPaths = Object.freeze({
   home: "/",
   features: "/features",
   guides: "/docs",
+  library: "/library",
+  libraryQuantum: "/library/quantum-secure",
   faq: "/faq",
   download: "/download",
   subscription: "/subscription",
@@ -13,7 +15,7 @@ export const publicPaths = Object.freeze({
 // URL in links, static metadata, runtime metadata and the sitemap.
 export function canonicalPublicPath(value) {
   return value.replace(
-    /^(\/(?:features|download|faq|subscription|docs(?:\/[a-z0-9-]+)?))\/?(?=[?#]|$)/i,
+    /^(\/(?:features|download|faq|subscription|library(?:\/[a-z0-9-]+)*|docs(?:\/[a-z0-9-]+)?))\/?(?=[?#]|$)/i,
     (_, path) => `${path.toLowerCase()}/`,
   );
 }

@@ -37,7 +37,11 @@ export default function PublicLayout({ title, description, children, noIndex = f
     setOpen(false);
     document.getElementById("public-content")?.scrollTo?.(0, 0);
   }, [pathname]);
-  const current = pathname.startsWith("/docs") ? "/docs/" : canonicalPublicPath(pathname);
+  const current = pathname.startsWith("/docs")
+    ? "/docs/"
+    : pathname.startsWith("/library")
+      ? "/library/"
+      : canonicalPublicPath(pathname);
   return (
     <Box className={classes.root}>
       <Seo
@@ -111,6 +115,7 @@ export default function PublicLayout({ title, description, children, noIndex = f
             {[
               ["/features/", "Features"],
               ["/docs/", "Guides"],
+              ["/library/", "Library"],
               ["/download/", "Get an agent"],
               ["/faq/", "FAQ"],
             ].map(([href, label]) => (
