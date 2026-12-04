@@ -62,6 +62,7 @@ export default function Dashboard() {
   const [processorList, setProcessorList] = React.useState([]);
   const [initViewSub, setInitViewSub] = React.useState(false);
   const [accountDialogRequest, setAccountDialogRequest] = React.useState(null);
+  const [isAccountDialogOpen, setIsAccountDialogOpen] = React.useState(false);
   const [openInNewTab, setOpenInNewTab] = React.useState(false);
   const [isChartDialogOpen, setIsChartDialogOpen] = useState(false);
   const [hostListIconText, setHostListIconText] = React.useState("Add Hosts");
@@ -232,8 +233,9 @@ export default function Dashboard() {
       siteId,
       isChartDialogOpen,
       closeChartDialog,
+      isAccountDialogOpen,
     }),
-    [handleHostLinkClick, handleHostListUpdated, setIsChatOpen, siteId, isChartDialogOpen, closeChartDialog],
+    [handleHostLinkClick, handleHostListUpdated, setIsChatOpen, siteId, isChartDialogOpen, closeChartDialog, isAccountDialogOpen],
   );
 
   const selectChartRange = useCallback(selection => {
@@ -516,6 +518,7 @@ export default function Dashboard() {
         initViewSub={initViewSub}
         setInitViewSub={setInitViewSub}
         accountDialogRequest={accountDialogRequest}
+        setAccountDialogOpen={setIsAccountDialogOpen}
         getUserInfo={getUserInfo}
       />
       <DashboardDrawer

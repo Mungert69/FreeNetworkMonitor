@@ -41,10 +41,14 @@ const BootstrapDialogTitle = (props) => {
   );
 };
 
-export  function ProfileDialog({ setOpen, apiUser,siteId, initViewSub, setInitViewSub, focusRequest, getUserInfo }) {
+export  function ProfileDialog({ setOpen, apiUser,siteId, initViewSub, setInitViewSub, focusRequest, setAccountDialogOpen, getUserInfo }) {
   const open = true;
-  
 
+  useEffect(() => {
+    if (typeof setAccountDialogOpen !== 'function') return undefined;
+    setAccountDialogOpen(true);
+    return () => setAccountDialogOpen(false);
+  }, [setAccountDialogOpen]);
 
   const handleSubscription = () => {
 
@@ -62,7 +66,6 @@ export  function ProfileDialog({ setOpen, apiUser,siteId, initViewSub, setInitVi
       <BootstrapDialog
         onClose={handleClose}
         open={open}
-        sx={{ zIndex: (theme) => theme.zIndex.modal + 2 }}
       >
         <BootstrapDialogTitle id="customized-dialog-title" onClose={handleClose}>
         </BootstrapDialogTitle>

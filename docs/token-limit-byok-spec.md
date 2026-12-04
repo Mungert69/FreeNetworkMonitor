@@ -150,7 +150,7 @@ The primary action must be visually marked as recommended, e.g. a small `Recomme
 - Escape and “Not now” close the dialog.
 - Never stack multiple dialogs or combine with the old `</llm-error>` snackbar.
 - The popup must not look like a hard failure; it is an upgrade/engagement prompt.
-- The dialog and its profile/subscription follow-up must render above the expanded chat container. Keep the chat's existing layering and place the token and profile dialogs one modal layer above it.
+- The dialog and its profile/subscription follow-up must render above the expanded chat container. Keep the chat's normal layering, and temporarily lower it below the modal layer only while one of those dialogs is open.
 
 ### 5.5 Inline chat notice
 
@@ -271,6 +271,7 @@ Ownership as implemented:
 - `MiniProfile` opens `ProfileDialog` and passes the requested section.
 - `ProfileDialog` receives the requested view: `profile` or `subscription`.
 - When `section === 'byok'`, `LlmProviderSettings` scrolls itself into view and focuses the provider field.
+- The chat temporarily drops below the modal layer while the token or profile dialog is open, then returns to its normal layer when they close. This keeps the chat's existing priority without raising the profile dialog above its own Select menus or nested dialogs.
 
 Action mapping as implemented:
 

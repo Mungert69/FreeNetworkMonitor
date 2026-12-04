@@ -38,6 +38,7 @@ const DashboardAppBar = ({
   initViewSub = false,
   setInitViewSub = () => {},
   accountDialogRequest = null,
+  setAccountDialogOpen = () => {},
   getUserInfo = () => {},
   showLoading = true,
   loadingProps = {},
@@ -101,6 +102,7 @@ const DashboardAppBar = ({
           initViewSub={initViewSub}
           setInitViewSub={setInitViewSub}
           accountDialogRequest={accountDialogRequest}
+          setAccountDialogOpen={setAccountDialogOpen}
           getUserInfo={getUserInfo}
         />
       )}

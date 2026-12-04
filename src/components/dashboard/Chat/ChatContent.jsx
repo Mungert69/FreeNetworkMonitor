@@ -47,11 +47,17 @@ const ChatContent = ({
   setAutoScrollEnabled, voiceMode = 'push_to_talk', isContinuousActive = false,
   initialPrompt = '', autoSendInitialPrompt = false, clearInitialPrompt, clearInitialPromptAutoSend,
   tokenLimitPrompt = { open: false }, chatNotices = [], onTokenLimitDismiss = () => {}, onTokenLimitAction = () => {},
+  isAccountDialogOpen = false,
 }) => {
   // Responsive: use full width if screen is small (drawer hidden)
   const theme = useTheme();
   const isSmallScreen = window.innerWidth < 900; // or use theme.breakpoints.down('md') with useMediaQuery
   let chatZIndex = theme.zIndex.modal + 1;
+  // The profile dialog and the token dialog must be visible over an expanded
+  // chat, but the chat keeps its normal high layer the rest of the time.
+  if (isAccountDialogOpen || tokenLimitPrompt?.open) {
+    chatZIndex = Math.min(chatZIndex, theme.zIndex.modal - 1);
+  }
   if (isChartDialogOpen) {
     chatZIndex = Math.min(chatZIndex, theme.zIndex.modal - 1);
   }
@@ -587,7 +593,10 @@ const ChatContent = ({
           anchorEl={historyButtonRef.current}
           placement="bottom-start"
           sx={{
-            zIndex: theme.zIndex.modal + 2, // Ensure the history list sits above the chat container
+            // Above the chat normally, but never above the token/profile dialog.
+            zIndex: (isAccountDialogOpen || tokenLimitPrompt?.open)
+              ? theme.zIndex.modal - 1
+              : theme.zIndex.modal + 2,
             width: '300px', // Adjust width as needed
             maxHeight: '400px', // Adjust max height as needed
             overflow: 'auto',

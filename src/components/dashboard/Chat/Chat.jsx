@@ -34,6 +34,7 @@ function Chat({
   autoSendInitialPrompt = false,
   clearInitialPrompt,
   clearInitialPromptAutoSend,
+  isAccountDialogOpen = false,
 }) {
   const chatState = useChatState(initialPrompt);
   const {
@@ -960,6 +961,7 @@ function Chat({
       chatNotices={chatNotices}
       onTokenLimitDismiss={handleTokenLimitDismiss}
       onTokenLimitAction={handleTokenLimitAction}
+      isAccountDialogOpen={isAccountDialogOpen}
     />
   );
 
