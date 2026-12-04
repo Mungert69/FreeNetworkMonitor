@@ -62,6 +62,7 @@ export  function ProfileDialog({ setOpen, apiUser,siteId, initViewSub, setInitVi
       <BootstrapDialog
         onClose={handleClose}
         open={open}
+        sx={{ zIndex: (theme) => theme.zIndex.modal + 2 }}
       >
         <BootstrapDialogTitle id="customized-dialog-title" onClose={handleClose}>
         </BootstrapDialogTitle>

@@ -51,12 +51,9 @@ const ChatContent = ({
   // Responsive: use full width if screen is small (drawer hidden)
   const theme = useTheme();
   const isSmallScreen = window.innerWidth < 900; // or use theme.breakpoints.down('md') with useMediaQuery
-  // Keep the chat below MUI modals. An expanded chat covers the screen, so a
-  // higher z-index would hide the token-limit dialog and the profile dialog
-  // opened from it.
-  let chatZIndex = theme.zIndex.modal - 1;
+  let chatZIndex = theme.zIndex.modal + 1;
   if (isChartDialogOpen) {
-    chatZIndex = Math.min(chatZIndex, theme.zIndex.modal - 2);
+    chatZIndex = Math.min(chatZIndex, theme.zIndex.modal - 1);
   }
   if (arePopupsEnabled && isDrawerOpen) {
     chatZIndex = Math.min(chatZIndex, theme.zIndex.drawer - 1);
