@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { chmod, readFile, writeFile } from "node:fs/promises";
 import { publicPaths, canonicalPublicPath } from "../src/site-pages.mjs";
 import { guides } from "../src/components/help/catalog.mjs";
 
@@ -14,5 +14,8 @@ const aliases = paths.map(path => {
 }).join("\n\n");
 const template = await readFile("htaccess", "utf8");
 if (!template.includes("# GENERATED_PUBLIC_ALIASES")) throw new Error("Missing public route marker");
-await writeFile("dist/.htaccess", template.replace("# GENERATED_PUBLIC_ALIASES", aliases));
+await writeFile("dist/.htaccess", template.replace("# GENERATED_PUBLIC_ALIASES", aliases), { mode: 0o644 });
+// The mode option only applies when the file is created; enforce it for
+// rebuilds and restrictive build umasks as well.
+await chmod("dist/.htaccess", 0o644);
 console.log(`Generated Apache aliases for ${paths.length} public routes.`);
