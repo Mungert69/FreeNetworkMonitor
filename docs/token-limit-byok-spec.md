@@ -150,6 +150,7 @@ The primary action must be visually marked as recommended, e.g. a small `Recomme
 - Escape and “Not now” close the dialog.
 - Never stack multiple dialogs or combine with the old `</llm-error>` snackbar.
 - The popup must not look like a hard failure; it is an upgrade/engagement prompt.
+- The dialog and its profile/subscription follow-up must render above the expanded chat container. The chat sits below MUI modal layers, and the token dialog is explicitly above other modals.
 
 ### 5.5 Inline chat notice
 

@@ -51,6 +51,7 @@ function TokenLimitDialog({
       maxWidth="sm"
       fullWidth
       aria-labelledby="token-limit-dialog-title"
+      sx={{ zIndex: (theme) => theme.zIndex.modal + 1 }}
     >
       <DialogTitle id="token-limit-dialog-title">
         You&apos;ve used today&apos;s free Assistant tokens
