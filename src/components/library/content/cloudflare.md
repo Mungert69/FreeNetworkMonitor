@@ -102,6 +102,8 @@ If an origin change breaks clients, restore the previous group list and configur
 
 ## Next
 
+- [Cloudflare ML-DSA origin authentication](/library/quantum-secure/cloudflare-mldsa-origin/)
+- [P-384, ML-KEM and ML-DSA are three different properties](/library/quantum-secure/tls-pqc-layers/)
 - [Quantum-secure nginx](/library/quantum-secure/nginx/)
 - [Quantum-secure Apache httpd](/library/quantum-secure/apache/)
 - [Quantum-secure OpenSSL](/library/quantum-secure/openssl/)

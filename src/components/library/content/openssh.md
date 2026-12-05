@@ -32,6 +32,7 @@ The server offers a PQ KEX, but the client is old and selects a classical one. T
 
 ## Next
 
+- [Quantum-safe OpenSSH with ML-DSA and ML-KEM](/library/quantum-secure/openssh-mldsa/)
 - [Linux Openssl](/library/quantum-secure/linux-openssl/)
 - [Openssl](/library/quantum-secure/openssl/)
 - [Certificates](/library/quantum-secure/certificates/)

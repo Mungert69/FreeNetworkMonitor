@@ -119,6 +119,7 @@ Keep the previous `ssl_protocols` and group configuration. On failure, restore t
 
 ## Next
 
+- [nginx P-384 certificates and hybrid groups](/library/quantum-secure/nginx-p384-hybrid/)
 - [Quantum-secure OpenSSL](/library/quantum-secure/openssl/)
 - [Quantum-secure Apache httpd](/library/quantum-secure/apache/)
 - [Quantum-secure Cloudflare](/library/quantum-secure/cloudflare/)

@@ -142,6 +142,8 @@ Keep the previous group list and protocol configuration. If a client fails after
 
 ## Next
 
+- [ML-DSA private PKI with OpenSSL 3.5](/library/quantum-secure/openssl-mldsa-pki/)
+- [P-384, ML-KEM and ML-DSA are three different properties](/library/quantum-secure/tls-pqc-layers/)
 - [Quantum-secure nginx](/library/quantum-secure/nginx/)
 - [Quantum-secure Apache httpd](/library/quantum-secure/apache/)
 - [Find the OpenSSL your services use](/library/quantum-secure/linux-openssl/)
