@@ -90,27 +90,6 @@ const HeroSection = React.memo(() => {
             >
                 Are You Ready For Quantum Security?
             </Typography>
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 2,
-                    justifyContent: { xs: 'center', md: 'flex-start' },
-                }}
-            >
-                <Button
-                    variant="contained"
-                    color="secondary"
-                    size="large"
-                    href="/library/quantum-secure/"
-                    sx={{ fontWeight: 700 }}
-                >
-                    Read the December PQC brief
-                </Button>
-                <Button variant="outlined" size="large" href="/library/">
-                    Browse the library
-                </Button>
-            </Box>
         </Grid>
         <Grid sx={{ display: "flex", justifyContent: "center" }} size={{ xs: 12, md: 5 }}>
             <Box sx={{ width: { xs: 220, md: 320 }, height: { xs: 180, md: 260 } }}>
