@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
-import { guides, faqItems, filterGuides, headingId } from "./catalog.mjs";
+import {
+  guides,
+  faqItems,
+  faqGroups,
+  filterGuides,
+  headingId,
+} from "./catalog.mjs";
 const content = (slug) =>
   readFileSync(`src/components/help/content/${slug}.md`, "utf8");
 describe("customer documentation coverage", () => {
@@ -35,9 +41,11 @@ describe("customer documentation coverage", () => {
     expect(faqItems.length).toBeGreaterThan(150);
     expect(new Set(faqItems.map((q) => q.id)).size).toBe(faqItems.length);
     expect(new Set(faqItems.map((q) => q.question)).size).toBe(faqItems.length);
+    const groupIds = new Set(faqGroups.map((g) => g.id));
+    expect(groupIds.size).toBe(faqGroups.length);
     for (const q of faqItems) {
       expect(q.answer.length).toBeGreaterThan(100);
-      expect(["start", "observe", "assist", "manage"]).toContain(q.group);
+      expect(groupIds.has(q.group)).toBe(true);
     }
   });
   it("explains headless enrolment in pages and FAQ", () => {

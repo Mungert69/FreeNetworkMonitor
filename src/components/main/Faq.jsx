@@ -19,13 +19,8 @@ import {
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import SearchIcon from "@mui/icons-material/Search";
 import PublicLayout from "../help/PublicLayout";
-import { faqItems, groups, guides } from "../help/catalog.mjs";
+import { faqItems, faqGroups, guides } from "../help/catalog.mjs";
 
-const faqGroups = [
-  ...groups.slice(0, 3),
-  { id: "quantum", title: "Quantum-secure" },
-  ...groups.slice(3),
-];
 export default function Faq() {
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState("all");

@@ -28,6 +28,14 @@ export const groups = [
   },
 ];
 
+// FAQ-only grouping. Quantum questions sit between the assistant and setup
+// groups without adding an empty guide category.
+export const faqGroups = [
+  ...groups.slice(0, 3),
+  { id: "quantum", title: "Quantum-secure" },
+  ...groups.slice(3),
+];
+
 export const guides = [
   {
     slug: "getting-started",
@@ -423,8 +431,8 @@ const coreFaqItems = [
 
 export const faqItems = [...coreFaqItems, ...extraFaqItems].sort(
   (a, b) =>
-    groups.findIndex((g) => g.id === a.group) -
-    groups.findIndex((g) => g.id === b.group),
+    faqGroups.findIndex((g) => g.id === a.group) -
+    faqGroups.findIndex((g) => g.id === b.group),
 );
 
 export function filterGuides(query, group = "all") {
