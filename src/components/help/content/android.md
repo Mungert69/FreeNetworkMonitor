@@ -4,6 +4,8 @@ Choose [Network Monitor Agent on Google Play](https://play.google.com/store/apps
 
 Both can run an authorised local agent. Compare [platform capabilities](/docs/platforms/) before choosing a phone as an always-on processor.
 
+Both apps require **Android 10 (API 29) or later**. Android 9 and older are not supported.
+
 ## Enable, authorise and assign
 
 Open the app, turn on **Enable Agent** and use the **Authorize** task/button to open browser authorisation. Sign in and approve with the account you use on the website. The app provides setup controls; unlike Linux/Docker and ESP32, you do not need to retrieve the URL from a log. Return to the app and confirm registration. In [the dashboard](/dashboard), choose that agent as the host’s monitor location, enable the host and save.
@@ -12,7 +14,7 @@ Use Monitored Hosts for current readings and the assistant for supported tasks. 
 
 ## Permissions and Bluetooth
 
-Grant the Bluetooth/nearby-device permissions requested by the app and enable Bluetooth. Some Android versions also require location permission or related settings for scanning. Keep your device within range of the sensor.
+Grant the Bluetooth/nearby-device permissions requested by the app and enable Bluetooth. Android 10 and later may also require location permission or related settings for scanning. Keep your device within range of the sensor.
 
 Use [Bluetooth setup](/docs/sensors/) for Victron, Ruuvi and BTHome. Ordinary network checks do not imply that live BLE scanning is permitted; verify permissions separately.
 

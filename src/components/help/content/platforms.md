@@ -35,7 +35,7 @@ Follow [Linux/Docker installation](/docs/linux/). Live Linux BLE capture is not 
 
 **Network Monitor Agent** provides agent setup, monitored-host status/details, the assistant, configuration and a setup guide. **Quantum Secure** shares those functions and adds dedicated single-host checks, local network discovery and logs views. Both need authorisation and a running agent for recurring local checks.
 
-Choose [Windows](/docs/windows/) for a desktop agent with suitable tools, or [Android](/docs/android/) for a phone/tablet and nearby Bluetooth monitoring. Android background and native-execution restrictions can limit frequency and diagnostics.
+Choose [Windows](/docs/windows/) for a desktop agent with suitable tools, or [Android](/docs/android/) for a phone/tablet and nearby Bluetooth monitoring. The Android apps require **Android 10 (API 29) or later**. Android background and native-execution restrictions can limit frequency and diagnostics.
 
 ## ESP32-S3
 

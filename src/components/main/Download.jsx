@@ -30,8 +30,8 @@ const platforms = [
   },
   {
     name: "Android",
-    tag: "Phone or tablet",
-    text: "Monitor local devices and Bluetooth broadcasts with a supported app. Background and battery settings affect continuous operation.",
+    tag: "Android 10+",
+    text: "Monitor local devices and Bluetooth broadcasts with a supported app. Requires Android 10 (API 29) or later; background and battery settings affect continuous operation.",
     guide: "android",
     actions: [
       ["Network Monitor", downloads.androidAgent],
@@ -50,7 +50,7 @@ export default function Download() {
   return (
     <PublicLayout
       title="Download and set up your agent"
-      description="Install Network Monitor or Quantum Secure for Windows and Android, run the Linux Docker agent, or set up a compatible ESP32-S3 board."
+      description="Install Network Monitor or Quantum Secure for Windows and Android 10+, run the Linux Docker agent, or set up a compatible ESP32-S3 board."
     >
       <Typography
         component="h1"

@@ -177,9 +177,9 @@ export const guides = [
     group: "manage",
     title: "Install the Android apps",
     summary:
-      "Set up a phone or tablet, grant Bluetooth permissions and understand background limits.",
+      "Set up an Android 10+ phone or tablet, grant Bluetooth permissions and understand background limits.",
     platforms: ["Android"],
-    tags: "install play phone tablet battery background bluetooth permissions",
+    tags: "install play phone tablet android10 api29 battery background bluetooth permissions",
   },
   {
     slug: "esp32",
@@ -400,7 +400,7 @@ const coreFaqItems = [
     group: "manage",
     question: "Why does my Android agent check less often in the background?",
     answer:
-      "Android battery saving and background restrictions can delay polling, especially when unplugged. Keep the device powered for continuous use and check its background settings. Use Linux/Docker, Windows or a dedicated board when you need a more predictable always-on setup.",
+      "Android battery saving and background restrictions can delay polling on supported Android 10+ devices, especially when unplugged. Keep the device powered for continuous use and check its background settings. Use Linux/Docker, Windows or a dedicated board when you need a more predictable always-on setup.",
     guide: "android",
   },
   {

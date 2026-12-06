@@ -970,11 +970,19 @@ export const extraFaqItems = [
     guide: "windows",
   },
   {
+    id: "android-versions",
+    group: "manage",
+    question: "Which Android versions are supported?",
+    answer:
+      "The Network Monitor and Quantum Secure Android apps require Android 10 (API 29) or later. Android 9 and older are not supported. For an older device, use the Linux/Docker, Windows or ESP32 agent instead.",
+    guide: "android",
+  },
+  {
     id: "android-permissions",
     group: "manage",
     question: "Which permissions matter for Android BLE scanning?",
     answer:
-      "Grant requested Bluetooth/nearby-device permissions and enable Bluetooth. Some Android versions also need location-related permission/settings for scanning. Permission requirements vary by OS version; follow the app’s requests and inspect discovery before assuming a decoder or key is wrong.",
+      "Grant requested Bluetooth/nearby-device permissions and enable Bluetooth. On Android 10 and later, location-related permission/settings may still be required for scanning. Permission requirements vary by device and app build; follow the app’s requests and inspect discovery before assuming a decoder or key is wrong.",
     guide: "android",
   },
   {
@@ -990,7 +998,7 @@ export const extraFaqItems = [
     group: "manage",
     question: "Can I use an old Android phone as a permanent monitor?",
     answer:
-      "It can be useful for supported local and BLE checks, but battery saving and background restrictions can delay work. Keep it powered and review background settings. For predictable unattended operation, consider a stable Linux/Windows host or a compatible dedicated board.",
+      "An Android 10+ phone can be useful for supported local and BLE checks, but battery saving and background restrictions can delay work. Keep it powered and review background settings. For predictable unattended operation, consider a stable Linux/Windows host or a compatible dedicated board.",
     guide: "android",
   },
   {

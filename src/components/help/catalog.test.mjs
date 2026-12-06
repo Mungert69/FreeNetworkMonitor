@@ -48,6 +48,12 @@ describe("customer documentation coverage", () => {
       expect(groupIds.has(q.group)).toBe(true);
     }
   });
+  it("states the Android 10 minimum in the guide and FAQ", () => {
+    expect(content("android")).toContain("Android 10 (API 29) or later");
+    expect(content("android")).toContain("Android 9 and older are not supported");
+    const versions = faqItems.find((q) => q.id === "android-versions");
+    expect(versions?.answer).toContain("Android 10 (API 29) or later");
+  });
   it("explains headless enrolment in pages and FAQ", () => {
     expect(content("linux")).toContain("docker logs -f processor");
     expect(content("linux")).toContain(

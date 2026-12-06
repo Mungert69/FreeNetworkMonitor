@@ -43,7 +43,7 @@ for (const path of [
     assert.equal(data["@graph"][0].mainEntity.length, faqItems.length);
 }
 const homeHtml = await readFile("dist/index.html", "utf8");
-assert.ok(homeHtml.includes("Quantum-Safe TLS"), "Home article is readable without JavaScript");
+assert.ok(homeHtml.includes("Quantum-secure your stack"), "Home article is readable without JavaScript");
 assert.ok(homeHtml.includes('href="/docs/alerts/"'), "Home links to feature guides");
 const plansHtml = await readFile("dist/subscription/index.html", "utf8");
 assert.ok(plansHtml.includes("current plan prices and allowances"), "Plans explain live pricing");
