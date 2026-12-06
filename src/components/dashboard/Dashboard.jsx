@@ -14,6 +14,7 @@ import { useTheme } from '@mui/material/styles';
 import Seo from '../Seo';
 //import { ga4Event } from '../../ga4';
 import { useFusionAuth } from '@fusionauth/react-sdk';
+import { takePostLoginRedirect } from '../postLoginRedirect';
 import DashboardAppBar from './DashboardAppBar';
 import DashboardDrawer from './DashboardDrawer';
 import DashboardMainPanel from './DashboardMainPanel';
@@ -83,6 +84,25 @@ export default function Dashboard() {
   });
   const supportEmail = getSupportEmail() || 'support@readyforquantum.com';
 
+  // The login proxy stores a dashboard deep link before sending the user to
+  // FusionAuth. Once authentication completes, restore that view so actions
+  // like "Set up your own model" still land on Profile -> AI Provider.
+  useEffect(() => {
+    if (!isLoggedIn || isFetchingUserInfo) {
+      return;
+    }
+
+    const redirect = takePostLoginRedirect();
+    if (!redirect) {
+      return;
+    }
+
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== redirect) {
+      window.location.replace(redirect);
+    }
+  }, [isLoggedIn, isFetchingUserInfo]);
+
   const toggleChatView = useCallback(() => {
     setIsChatOpen((prev) => !prev);
   }, []);
@@ -105,7 +125,15 @@ export default function Dashboard() {
       const view = detail.view === 'subscription' ? 'subscription' : 'profile';
 
       if (!isLoggedIn) {
-        window.location.assign(view === 'subscription' ? '/subscription/' : '/dashboard');
+        if (view === 'subscription') {
+          window.location.assign('/subscription/');
+          return;
+        }
+
+        const profilePath = detail.section
+          ? `/dashboard?initView=profile&section=${encodeURIComponent(detail.section)}`
+          : '/dashboard?initView=profile';
+        window.location.assign(`/start-login-proxy?redirect=${encodeURIComponent(profilePath)}`);
         return;
       }
 

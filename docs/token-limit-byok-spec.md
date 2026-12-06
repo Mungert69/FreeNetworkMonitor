@@ -36,7 +36,7 @@ Design details that are more specific than the original plan:
 - `Dashboard` owns the `open-account-dialog` listener and forwards the request to `MiniProfile` and `ProfileDialog`.
 - Logged-in users open the in-page Profile/Subscription views. Logged-out “View plans” navigates to the existing `/subscription/` page because `ProfileDialog` is only available to signed-in users.
 - `LLMFactory` exposes `GetSeededHistoryDisplayName` so `LLMService` can create the new session with the copied name and metadata rather than recreating an unnamed history.
-- MAUI create-account uses `/start-login-proxy`; BYOK uses `/dashboard?initView=profile&section=byok`; upgrade uses `/dashboard?initViewSub=true`; logged-out plans use `/subscription/`.
+- MAUI create-account, BYOK, and upgrade use `/start-login-proxy?redirect=...` so users who are not already logged into the web frontend still land on the requested dashboard view after authentication; logged-out plans use `/subscription/`.
 
 ---
 
@@ -277,15 +277,17 @@ Action mapping as implemented:
 
 | Action | Actual behaviour |
 |---|---|
-| Create a free account | Navigates to `/start-login-proxy`, which starts the existing FusionAuth login flow. |
-| Set up your own model | Dispatches `{ view: 'profile', section: 'byok' }`; `Dashboard` opens the in-page BYOK view. |
+| Create a free account | Navigates to `/start-login-proxy?redirect=/dashboard?initView=profile&section=byok`, which starts the existing FusionAuth login flow and then opens Profile → AI Provider. |
+| Set up your own model | Dispatches `{ view: 'profile', section: 'byok' }`; `Dashboard` opens the in-page BYOK view. If the browser is not signed in, it goes through the login proxy and returns to the same BYOK view. |
 | Upgrade plan | Dispatches `{ view: 'subscription' }`; `Dashboard` opens the in-page subscription view. |
 | View plans (logged out) | Navigates to `/subscription/`. The in-page `ProfileDialog` is only available to signed-in users. |
 
-Outside the dashboard, the same actions fall back to dashboard URLs:
+Outside the dashboard, the same actions fall back to login-proxied dashboard URLs:
 
-- BYOK: `/dashboard?initView=profile&section=byok`
-- Upgrade: `/dashboard?initViewSub=true`
+- BYOK: `/start-login-proxy?redirect=/dashboard?initView=profile&section=byok`
+- Upgrade: `/start-login-proxy?redirect=/dashboard?initViewSub=true`
+
+The login proxy stores the requested path and restores it after FusionAuth authentication, so the deep link survives the login round-trip.
 
 ### 7.4 Inline notice
 
@@ -564,13 +566,14 @@ Implemented in this change.
 - `ChatStateService` stores `TokenLimitPrompt` and `TokenLimitNotice`.
 - `Chat.razor` renders the modal and the inline notice after dismissal.
 - Modal navigation links:
-  - Create account: `AppConstants.FrontendUrl/start-login-proxy`
+  - Create account: `AppConstants.FrontendUrl/start-login-proxy?redirect=/dashboard?initView=profile&section=byok`
   - View plans (logged out): `AppConstants.FrontendUrl/subscription/`
-  - Upgrade: `AppConstants.FrontendUrl/dashboard?initViewSub=true`
-  - BYOK: `AppConstants.FrontendUrl/dashboard?initView=profile&section=byok`
+  - Upgrade: `AppConstants.FrontendUrl/start-login-proxy?redirect=/dashboard?initViewSub=true`
+  - BYOK: `AppConstants.FrontendUrl/start-login-proxy?redirect=/dashboard?initView=profile&section=byok`
+- BYOK, upgrade, and create-account links go through the login proxy because the MAUI Assistant can be signed in to the service without an active browser session on the frontend. The login proxy stores the requested dashboard view and restores it after FusionAuth authentication, so the user still lands on Profile → AI Provider (or Subscription) instead of the dashboard home.
 - The dashboard now parses `initView=profile` and `section=byok`, so the MAUI BYOK deep link opens the profile dialog on the correct section.
 - Modal and notice styling lives in `QuantumSecure/wwwroot/css/chat.css`.
-- Links use normal external anchors, matching the existing MAUI browser/webview navigation pattern.
+- External links use normal anchors. The MAUI Blazor WebView handlers open `target="_blank"` navigations in the system browser on both Android (API 29+) and Windows.
 
 ### Compatibility
 

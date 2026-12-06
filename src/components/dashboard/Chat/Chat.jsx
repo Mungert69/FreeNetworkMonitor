@@ -184,8 +184,11 @@ function Chat({
     setTokenLimitPrompt?.((prev) => ({ ...(prev || {}), open: false }));
     addTokenLimitNotice();
 
+    const loginWithRedirect = (path) =>
+      `/start-login-proxy?redirect=${encodeURIComponent(path)}`;
+
     if (action === 'createAccount') {
-      window.location.assign('/start-login-proxy');
+      window.location.assign(loginWithRedirect('/dashboard?initView=profile&section=byok'));
       return;
     }
 
@@ -200,9 +203,9 @@ function Chat({
     window.dispatchEvent(new CustomEvent('open-account-dialog', { detail }));
 
     if (!isDashboard) {
-      window.location.assign(action === 'setupByok'
+      window.location.assign(loginWithRedirect(action === 'setupByok'
         ? '/dashboard?initView=profile&section=byok'
-        : '/dashboard?initViewSub=true');
+        : '/dashboard?initViewSub=true'));
     }
   };
 
