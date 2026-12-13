@@ -533,7 +533,7 @@ const AdvancedToolsSection = React.memo(({ isLoggedIn, localAgentOptions, onAssi
                         {(!isLoggedIn || localAgentOptions.length === 0) && (
                             <Typography variant="body2" sx={{ mt: 1 }}>
                                 Install a local agent for intrusive checks.{" "}
-                                <Link href="https://freenetworkmonitor.click/download/" target="_blank" rel="noopener">
+                                <Link href="https://readyforquantum.com/download/" target="_blank" rel="noopener">
                                     Download the agent
                                 </Link>
                                 .
@@ -728,7 +728,7 @@ const AdvancedToolsSection = React.memo(({ isLoggedIn, localAgentOptions, onAssi
                 {(!isLoggedIn || localAgentOptions.length === 0) && (
                     <Typography variant="body2" align="center" sx={{ mt: 3 }}>
                         Install a local agent to unlock custom code deployments.{" "}
-                        <Link href="https://freenetworkmonitor.click/download/" target="_blank" rel="noopener">
+                        <Link href="https://readyforquantum.com/download/" target="_blank" rel="noopener">
                             Download the agent
                         </Link>
                         .
