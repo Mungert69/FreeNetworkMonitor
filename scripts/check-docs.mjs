@@ -7,15 +7,17 @@ const site = (
   process.env.PUBLIC_SITE_URL || "https://readyforquantum.com"
 ).replace(/\/$/, "");
 const sitemap = await readFile("dist/sitemap.xml", "utf8");
-for (const path of [
+const checkedPaths = [
   "/",
   "/subscription",
   "/features",
   "/docs",
   "/download",
   "/faq",
+  "/ai-network-monitoring",
   ...guides.map((g) => `/docs/${g.slug}`),
-]) {
+];
+for (const path of checkedPaths) {
   const html = await readFile(path === "/" ? "dist/index.html" : `dist${path}/index.html`, "utf8");
   assert.ok(
     html.includes('<main class="nm-document">'),
@@ -38,11 +40,13 @@ for (const path of [
   const breadcrumb = data["@graph"].find((node) => node["@type"] === "BreadcrumbList");
   assert.ok(pageNode, `${path} has a page node`);
   assert.equal(pageNode.url, expectedUrl);
-  if (path.startsWith("/docs/")) {
+  if (path.startsWith("/docs/") || path === "/ai-network-monitoring") {
     assert.equal(pageNode["@type"], "TechArticle");
     assert.ok(html.includes("<article>"));
     assert.equal(breadcrumb.itemListElement.length, 3);
   }
+  if (path === "/ai-network-monitoring")
+    assert.ok(html.includes("Quick answer"), "pillar has a direct answer");
   if (path === "/faq")
     assert.equal(pageNode.mainEntity.length, faqItems.length);
 }
@@ -64,7 +68,7 @@ for (const reference of [
 ])
   assert.ok(sensorHtml.includes(reference));
 console.log(
-  "All 25 generated public pages have readable content, canonical URLs, structured data and sitemap entries.",
+  `All ${checkedPaths.length} generated public pages have readable content, canonical URLs, structured data and sitemap entries.`,
 );
 
 const faqExport = JSON.parse(await readFile("dist/faq.json", "utf8"));

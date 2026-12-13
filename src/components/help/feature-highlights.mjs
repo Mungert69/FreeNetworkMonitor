@@ -32,6 +32,7 @@ export const featureHighlights = [
       { title: "Work with specialist AI experts", text: "Use the assistant for monitoring, security and quantum questions. Ask it to run supported checks through your agent and explain results in plain English, with text or voice interaction.", href: "/docs/assistant/", link: "Meet the assistant" },
       { title: "Keep checking between investigations", text: "Watch availability, response times and supported security checks. Configure alerts, review history and use reports to understand failures and changes over time.", href: "/docs/endpoints/", link: "Compare monitoring checks" },
       { title: "Build repeatable workflows", text: "Use custom Connects, command processors and AgentFlow to extend supported agents and repeat useful diagnostic workflows. Choose the tools and account capabilities that suit your setup.", href: "/docs/automation/", link: "Explore automation" },
+      { title: "Understand AI network monitoring", text: "See what AI adds, what it cannot do, and how to verify a monitoring claim before you rely on it.", href: "/ai-network-monitoring/", link: "Read the pillar guide" },
     ],
   },
 ];

@@ -192,6 +192,9 @@ const FeaturesSection = React.memo(({ isLoading, onAssistant, paperClassName }) 
                         <Typography variant="body2" sx={{ mt: 1 }}>
                             Configure your hosts and notification preferences, then use predictive alerts alongside ordinary failure and measurement limits.
                         </Typography>
+                        <Typography variant="body2" sx={{ mt: 2 }}>
+                            Read <Link href="/ai-network-monitoring/">what AI network monitoring does and does not do</Link> before you rely on a summary.
+                        </Typography>
                     </Paper>
                 </Grid>
 

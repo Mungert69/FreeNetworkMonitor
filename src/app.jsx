@@ -14,6 +14,7 @@ const Features = lazy(() => import('./components/help/Features'));
 const Guides = lazy(() => import('./components/help/Guides'));
 const Library = lazy(() => import('./components/library/Library'));
 const LibraryGuide = lazy(() => import('./components/library/LibraryGuide'));
+const Article = lazy(() => import('./components/articles/Article'));
 const Guide = lazy(() => import('./components/help/Guide'));
 function BlogRedirect() {
   useEffect(() => { window.location.replace("https://blog.readyforquantum.com/"); }, []);
@@ -183,6 +184,7 @@ const App = () => {
           <Route path={publicPaths.library} element={<Suspense fallback={renderLoader()}><Library /></Suspense>} />
           <Route path={publicPaths.libraryQuantum} element={<Suspense fallback={renderLoader()}><Library quantumOnly /></Suspense>} />
           <Route path={`${publicPaths.libraryQuantum}/:slug`} element={<Suspense fallback={renderLoader()}><LibraryGuide /></Suspense>} />
+          <Route path={publicPaths.aiNetworkMonitoring} element={<Suspense fallback={renderLoader()}><Article slug="ai-network-monitoring" /></Suspense>} />
           <Route exact path={publicPaths.home} element={
             <Suspense fallback={renderLoader()}>
               <ProductDetail />

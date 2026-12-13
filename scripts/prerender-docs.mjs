@@ -12,6 +12,7 @@ import {
   headingId,
 } from "../src/components/help/catalog.mjs";
 import { libraryGuides, libraryGroups, libraryPath } from "../src/components/library/catalog.mjs";
+import { articles } from "../src/components/articles/catalog.mjs";
 import { homeMetadata, plansMetadata } from "../src/public-page-metadata.mjs";
 import { featureIntro, featureHighlights } from "../src/components/help/feature-highlights.mjs";
 import { canonicalPublicPath } from "../src/site-pages.mjs";
@@ -76,7 +77,7 @@ const pages = [
     path: "/",
     title: homeMetadata.title,
     summary: homeMetadata.summary,
-    body: `<h2>Quantum-secure your stack</h2><p>Browsers already negotiate post-quantum key exchange. Most origins do not. Pick your web server, OS, database or CDN and get the fix, the check that proves it and the automation that keeps it that way.</p><p>Roughly 70% of browser traffic to Cloudflare’s edge is protected with hybrid ML-KEM, while only about 15% of origin servers use it. The first US national-security deadline is 2027.</p>${libraryCards(libraryGuides.slice(0, 6))}<p>${link("/library", "Browse the library")} · ${link("https://blog.readyforquantum.com/posts/thepqcgapbrowsersarereadyoriginsarenot/", "Read the NSA brief")} · ${link("/docs/quantum", "Quantum readiness docs")}</p><h2>Monitor from the location you choose</h2><p>Use Linux, Windows, Android 10+ or ESP32 agents to monitor websites, local services and supported Bluetooth sensors. View measurements, trends and failures on the website.</p>${cards(guides.filter(g => ["endpoints", "platforms", "sensors", "charts", "alerts", "reports", "assistant", "quantum"].includes(g.slug)))}<h2>Get started</h2><p>${link("/download", "Choose and enrol an agent")} · ${link("/docs/getting-started", "Set up your first monitor")} · ${link("/subscription", "Compare plans")}</p>`,
+    body: `<h2>Quantum-secure your stack</h2><p>Browsers already negotiate post-quantum key exchange. Most origins do not. Pick your web server, OS, database or CDN and get the fix, the check that proves it and the automation that keeps it that way.</p><p>Roughly 70% of browser traffic to Cloudflare’s edge is protected with hybrid ML-KEM, while only about 15% of origin servers use it. The first US national-security deadline is 2027.</p><p>${link("/ai-network-monitoring", "What AI network monitoring does, what it does not do, and how to verify it")}.</p>${libraryCards(libraryGuides.slice(0, 6))}<p>${link("/library", "Browse the library")} · ${link("https://blog.readyforquantum.com/posts/thepqcgapbrowsersarereadyoriginsarenot/", "Read the NSA brief")} · ${link("/docs/quantum", "Quantum readiness docs")}</p><h2>Monitor from the location you choose</h2><p>Use Linux, Windows, Android 10+ or ESP32 agents to monitor websites, local services and supported Bluetooth sensors. View measurements, trends and failures on the website.</p>${cards(guides.filter(g => ["endpoints", "platforms", "sensors", "charts", "alerts", "reports", "assistant", "quantum"].includes(g.slug)))}<h2>Get started</h2><p>${link("/download", "Choose and enrol an agent")} · ${link("/docs/getting-started", "Set up your first monitor")} · ${link("/subscription", "Compare plans")}</p>`,
   },
   {
     path: "/subscription",
@@ -125,6 +126,38 @@ const pages = [
     type: "FAQPage",
   },
 ];
+
+for (const article of articles) {
+  const content = await readFile(
+    `src/components/articles/content/${article.slug}.md`,
+    "utf8",
+  );
+  const sections = [...content.matchAll(/^## (.+)$/gm)];
+  const body = renderToStaticMarkup(
+    h(
+      ReactMarkdown,
+      {
+        remarkPlugins: [remarkGfm],
+        urlTransform: (url) => canonicalPublicPath(defaultUrlTransform(url)),
+        components: {
+          h2: ({ children }) =>
+            h("h2", { id: headingId(String(children)) }, children),
+        },
+      },
+      content,
+    ),
+  );
+  pages.push({
+    path: article.path,
+    title: article.title,
+    summary: article.summary,
+    body: `<nav aria-label="On this page">${sections.map((m) => link(`#${headingId(m[1])}`, m[1])).join(" · ")}</nav><article>${body}</article><h2>Related reading</h2><p>${article.related.map((item) => link(item.href, item.title)).join(" · ")}</p><p>${link("/?assistant=open", "Run a check with the assistant")} · ${link("/docs/getting-started", "Add your first monitor")}</p>`,
+    type: "TechArticle",
+    published: article.published,
+    lastVerified: article.lastVerified,
+  });
+}
+
 for (const guide of guides) {
   const content = await readFile(
     `src/components/help/content/${guide.slug}.md`,
@@ -325,7 +358,16 @@ for (const page of pages) {
                       ]
                     : []),
                 ]
-              : []),
+              : page.path === "/ai-network-monitoring"
+                ? [
+                    {
+                      "@type": "ListItem",
+                      position: 2,
+                      name: "Features",
+                      item: site + "/features/",
+                    },
+                  ]
+                : []),
           ...(page.path === "/" ? [] : [{
             "@type": "ListItem",
             position: page.path.startsWith("/docs/")
@@ -334,7 +376,9 @@ for (const page of pages) {
                 ? 4
                 : page.path.startsWith("/library")
                   ? 3
-                  : 2,
+                  : page.path === "/ai-network-monitoring"
+                    ? 3
+                    : 2,
             name: page.title,
             item: site + canonicalPublicPath(page.path),
           }]),
