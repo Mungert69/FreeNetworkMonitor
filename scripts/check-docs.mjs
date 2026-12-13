@@ -46,6 +46,10 @@ for (const path of [
   if (path === "/faq")
     assert.equal(pageNode.mainEntity.length, faqItems.length);
 }
+const appShell = await readFile("dist/app.html", "utf8");
+assert.ok(appShell.includes('name="robots" content="noindex,nofollow"'), "app shell noindex");
+assert.ok(appShell.includes('<div id="root"></div>'), "app shell has SPA root");
+
 const homeHtml = await readFile("dist/index.html", "utf8");
 assert.ok(homeHtml.includes("Quantum-secure your stack"), "Home article is readable without JavaScript");
 assert.ok(homeHtml.includes('href="/docs/alerts/"'), "Home links to feature guides");

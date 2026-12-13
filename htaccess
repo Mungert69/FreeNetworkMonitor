@@ -27,7 +27,7 @@ RewriteRule ^ - [L]
 
 # Only known application routes use the SPA shell. Preserve their query strings
 # (including login callbacks and dashboard deep links) without rewriting the URL.
-RewriteRule ^(?:dashboard|start-login-proxy)/?$ /index.html [L,NC]
+RewriteRule ^(?:dashboard|start-login-proxy)/?$ /app.html [L,NC]
 
 # Unknown public pages and missing assets must not look like the homepage.
 RewriteRule ^ - [R=404,L]

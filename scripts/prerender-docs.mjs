@@ -26,6 +26,16 @@ const template = (await readFile("dist/index.html", "utf8"))
   .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")
   .replace(/<style id="nm-document-style">[\s\S]*?<\/style>/g, "")
   .replace(/<div id="root">[\s\S]*?<\/div>/, '<div id="root"></div>');
+// Private application routes must never serve the prerendered homepage. Keep a
+// dedicated SPA shell with an explicit noindex, then route dashboard/login to it.
+const appShell = template
+  .replace(/<title>[\s\S]*?<\/title>/, "<title>Quantum Network Monitor</title>")
+  .replace(/<meta name="description"[\s\S]*?>/, "")
+  .replace(/<meta name="keywords"[\s\S]*?>/, "")
+  .replace(/<noscript>[\s\S]*?<\/noscript>/, "")
+  .replace(/<\/head>/, '<meta name="robots" content="noindex,nofollow"></head>');
+await writeFile("dist/app.html", appShell);
+
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
