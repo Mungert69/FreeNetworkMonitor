@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { publicPaths, canonicalPublicPath } from "../src/site-pages.mjs";
 import { guides } from "../src/components/help/catalog.mjs";
 import { libraryGuides, libraryPath } from "../src/components/library/catalog.mjs";
+import { articles } from "../src/components/articles/catalog.mjs";
 
 const escapeXml = (value) => value.replace(/[&<>"']/g, (c) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;",
@@ -60,6 +61,11 @@ export async function generateSitemap({ root = process.cwd(), site = process.env
   for (const guide of guides) {
     if (guide.lastVerified) {
       lastmods[canonicalPublicPath(`${publicPaths.guides}/${guide.slug}`)] = guide.lastVerified;
+    }
+  }
+  for (const article of articles) {
+    if (article.lastVerified) {
+      lastmods[canonicalPublicPath(article.path)] = article.lastVerified;
     }
   }
 
