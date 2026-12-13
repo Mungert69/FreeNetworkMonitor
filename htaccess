@@ -2,6 +2,13 @@ RewriteEngine On
 
 ErrorDocument 404 /404.html
 
+# Private application routes must not be indexed or cited.
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} =~ m#^/(dashboard|start-login-proxy)#">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </If>
+</IfModule>
+
 # Consolidate the production www alias without affecting development hosts.
 RewriteCond %{HTTP_HOST} ^www\.readyforquantum\.com(?::[0-9]+)?$ [NC]
 RewriteRule ^ https://readyforquantum.com%{REQUEST_URI} [R=301,L,NE]

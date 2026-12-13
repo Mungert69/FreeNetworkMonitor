@@ -26,7 +26,7 @@ export async function collectStaticPages(directory, prefix = "") {
   return pages;
 }
 
-export function renderSitemap(paths, site) {
+export function renderSitemap(paths, site, lastmods = {}) {
   const base = new URL(site);
   if (!/^https?:$/.test(base.protocol) || base.pathname !== "/" || base.search || base.hash || base.username || base.password) {
     throw new Error("PUBLIC_SITE_URL must be an HTTP(S) origin, without a path, query or credentials.");
@@ -35,7 +35,9 @@ export function renderSitemap(paths, site) {
     if (!route.startsWith("/") || route.startsWith("//") || route.includes("?") || route.includes("#")) {
       throw new Error(`Invalid public sitemap path: ${route}`);
     }
-    return `  <url><loc>${escapeXml(new URL(route, base).href)}</loc></url>`;
+    const url = new URL(route, base).href;
+    const lastmod = lastmods[route] || lastmods[url];
+    return `  <url><loc>${escapeXml(url)}</loc>${lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : ""}</url>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
@@ -48,7 +50,20 @@ export async function generateSitemap({ root = process.cwd(), site = process.env
     ...libraryGuides.map(({ slug }) => libraryPath(slug)),
     ...staticPages,
   ].map(canonicalPublicPath);
-  const xml = renderSitemap(paths, site);
+
+  const lastmods = {};
+  for (const guide of libraryGuides) {
+    if (guide.lastVerified) {
+      lastmods[canonicalPublicPath(libraryPath(guide.slug))] = guide.lastVerified;
+    }
+  }
+  for (const guide of guides) {
+    if (guide.lastVerified) {
+      lastmods[canonicalPublicPath(`${publicPaths.guides}/${guide.slug}`)] = guide.lastVerified;
+    }
+  }
+
+  const xml = renderSitemap(paths, site, lastmods);
   await writeFile(path.join(root, "dist/sitemap.xml"), xml);
   const robots = await readFile(path.join(root, "public/robots.txt"), "utf8");
   await writeFile(path.join(root, "dist/robots.txt"), robots.replace(/^Sitemap:.*\r?\n?/gim, "").trimEnd() + `\n\nSitemap: ${new URL("/sitemap.xml", site).href}\n`);

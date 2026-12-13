@@ -9,6 +9,8 @@ test("sitemap escapes, deduplicates and validates canonical URLs", () => {
   expect(xml.match(/<url>/g)).toHaveLength(2);
   expect(xml).toContain("https://example.com/a&amp;b.html");
   expect(xml).not.toContain("lastmod");
+  const withLastmod = renderSitemap(["/a/"], "https://example.com", { "/a/": "2026-12-04" });
+  expect(withLastmod).toContain("<lastmod>2026-12-04</lastmod>");
   expect(() => renderSitemap(["//external.example/a"], "https://example.com")).toThrow();
   expect(() => renderSitemap(["/"], "https://example.com/subdir")).toThrow();
 });

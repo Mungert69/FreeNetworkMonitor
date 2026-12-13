@@ -33,14 +33,18 @@ for (const path of [
   const data = JSON.parse(
     html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1],
   );
-  assert.equal(data["@graph"][0].url, site + canonicalPublicPath(path));
+  const expectedUrl = site + canonicalPublicPath(path);
+  const pageNode = data["@graph"].find((node) => node.url === expectedUrl);
+  const breadcrumb = data["@graph"].find((node) => node["@type"] === "BreadcrumbList");
+  assert.ok(pageNode, `${path} has a page node`);
+  assert.equal(pageNode.url, expectedUrl);
   if (path.startsWith("/docs/")) {
-    assert.equal(data["@graph"][0]["@type"], "TechArticle");
+    assert.equal(pageNode["@type"], "TechArticle");
     assert.ok(html.includes("<article>"));
-    assert.equal(data["@graph"][1].itemListElement.length, 3);
+    assert.equal(breadcrumb.itemListElement.length, 3);
   }
   if (path === "/faq")
-    assert.equal(data["@graph"][0].mainEntity.length, faqItems.length);
+    assert.equal(pageNode.mainEntity.length, faqItems.length);
 }
 const homeHtml = await readFile("dist/index.html", "utf8");
 assert.ok(homeHtml.includes("Quantum-secure your stack"), "Home article is readable without JavaScript");

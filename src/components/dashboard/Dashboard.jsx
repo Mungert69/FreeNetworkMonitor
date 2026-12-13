@@ -514,6 +514,7 @@ export default function Dashboard() {
     <div className={classes.root}>
 
       <Seo
+        noIndex
         title="Quantum Network Monitor Dashboard - Comprehensive Network Monitoring & Security Management"
         description="Manage your network hosts, conduct security assessments, and run diagnostics with the Quantum Network Monitor Dashboard. Monitor real-time performance, execute custom commands, and ensure network integrity with advanced tools. Start monitoring for free today!"
         openGraph={{

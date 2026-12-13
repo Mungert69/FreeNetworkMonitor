@@ -214,6 +214,7 @@ for (const guide of libraryGuides) {
     )}<p>${link("/library", "Browse the library")} · ${link("/docs/quantum", "Quantum readiness docs")} · ${link("/?assistant=open", "Check a system")}</p>`,
     type: "TechArticle",
     faq,
+    published: guide.published || guide.lastVerified,
     lastVerified: guide.lastVerified,
   });
 }
@@ -233,6 +234,34 @@ for (const page of pages) {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": site + "/#organization",
+        name: "Ready for Quantum",
+        alternateName: [
+          "Quantum Network Monitor",
+          "FreeNetworkMonitor",
+          "Quantum Ready Monitor",
+        ],
+        url: site,
+        logo: {
+          "@type": "ImageObject",
+          url: site + "/img/logo-square.jpg",
+        },
+        sameAs: [
+          "https://www.linkedin.com/company/readyforquantum",
+          "https://github.com/Mungert69/FreeNetworkMonitor",
+          "https://uk.trustpilot.com/review/freenetworkmonitor.click",
+        ],
+      },
+      {
+        "@type": "WebSite",
+        "@id": site + "/#website",
+        url: site,
+        name: "Ready for Quantum",
+        publisher: { "@id": site + "/#organization" },
+        inLanguage: "en",
+      },
+      {
         "@type": page.type || "WebPage",
         headline: page.title,
         name: page.title,
@@ -249,11 +278,8 @@ for (const page of pages) {
           : {}),
         ...(page.type === "TechArticle"
           ? {
-              author: {
-                "@type": "Organization",
-                name: "Quantum Network Monitor",
-                url: site,
-              },
+              author: { "@id": site + "/#organization" },
+              publisher: { "@id": site + "/#organization" },
             }
           : {}),
       },
@@ -317,12 +343,15 @@ for (const page of pages) {
     });
   }
   if (page.type === "TechArticle" && page.lastVerified) {
-    data["@graph"][0].datePublished = page.lastVerified;
-    data["@graph"][0].dateModified = page.lastVerified;
+    const article = data["@graph"].find((node) => node["@type"] === "TechArticle");
+    if (article) {
+      article.datePublished = page.published || page.lastVerified;
+      article.dateModified = page.lastVerified;
+    }
   }
   html = html.replace(
     "</head>",
-    `<link rel="canonical" href="${esc(site + canonicalPublicPath(page.path))}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.summary)}"><meta property="og:url" content="${esc(site + canonicalPublicPath(page.path))}"><meta property="og:type" content="${page.type === "TechArticle" ? "article" : "website"}"><script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>${style}</head>`,
+    `<meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${esc(site + canonicalPublicPath(page.path))}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(page.summary)}"><meta property="og:url" content="${esc(site + canonicalPublicPath(page.path))}"><meta property="og:type" content="${page.type === "TechArticle" ? "article" : "website"}"><script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>${style}</head>`,
   );
   html = html.replace(
     '<div id="root"></div>',
