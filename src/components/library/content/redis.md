@@ -2,36 +2,75 @@
 
 ## What this guide covers
 
-This guide covers TLS key exchange and certificate readiness for Redis. It does not cover data at rest, code signing or QKD, where those are separate controls.
+This guide covers TLS key exchange and certificate readiness for Redis. It does not cover data at rest, ACLs, persistence or QKD. It does not prove every client, replica or sentinel.
 
-## Fix it
+## Check the build and configuration
 
-Check `tls-port`, `tls-protocols`, `tls-ciphersuites` and the linked OpenSSL. Redis may not expose a direct group list; the library and build decide. Test the client library your application uses.
+```bash
+redis-server --version
+ldd $(command -v redis-server) | grep -i ssl
+redis-cli --tls --cacert /path/ca.pem -h host -p 6379 INFO server
+```
 
-## Verify it
+In `redis.conf`, inspect `tls-port`, `tls-protocols`, `tls-ciphersuites`, `tls-cert-file`, `tls-key-file` and `tls-ca-cert-file`. Redis may not expose a TLS 1.3 group list directly; the linked OpenSSL and build decide.
 
-Use `openssl s_client -groups X25519MLKEM768` against the TLS port. For a client path, run a probe with the same Redis client. Add the host on `quantum`/`quantumcert` from an agent that can reach it.
+## Check the certificate and trust
 
-## Failure example
+Confirm the server certificate, chain and hostname. A client that trusts a different CA will fail before the group matters. Replica and Sentinel connections can use separate TLS settings.
 
-The server is upgraded, but the application's Redis client is old and negotiates a classical group. The listener is fine; the client path is not. Test the client.
+## Verify the listener
+
+From an agent that can reach Redis:
+
+```bash
+openssl s_client -connect host.example.com:6379 \
+  -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null \
+  | grep -i "Negotiated TLS1.3 group"
+```
+
+## Verify the client path
+
+Use the client library the application uses. Record the library, TLS version and cipher. Add the host to `quantum`/`quantumcert` where reachable.
+
+## What the result means
+
+| Result | Meaning | Next step |
+|---|---|---|
+| Listener and client hybrid | Both tested paths negotiated the group | Keep the checks recurring |
+| Listener hybrid, client classical | Client library/config differs | Update/test the client |
+| Listener classical | Redis build/config does not offer it | Check the server |
+| Trust failure | CA/hostname issue | Fix the trust path |
+
+## Failure modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| TLS port is open but client fails | Trust or certificate mismatch | Check the CA/chain |
+| `tls-protocols` allows TLS 1.3 but no hybrid | Group not available | Check the linked OpenSSL |
+| Replica/sentinel stays classical | Separate TLS config | Check each path |
+| Client library is old | Client path differs | Update the client |
 
 ## Automate it
 
-- Use a Command Processor to collect the version, linked TLS library and effective configuration.
-- Use an AgentFlow to inventory the host, add the `quantum` and `quantumcert` checks and produce a report.
-- Use a Connect to repeat the check and alert on regression.
+- Use a Command Processor to collect the Redis version, TLS config and linked library.
+- Use an AgentFlow to add listener and client checks and produce a report.
+- Use a Connect to repeat the checks and alert on regression.
 
 ## Limits
 
 - One target, one port and one agent per check.
-- The agent's algorithm set matters.
-- Key exchange and certificate signatures are separate.
-- No data-at-rest or QKD coverage.
-- A clean check does not prove every service or virtual host is configured.
+- Listener, replica and sentinel paths are separate.
+- Certificate and key exchange are separate.
+- A clean check does not prove every client or replica.
+
+## Sources
+
+- [Redis TLS](https://redis.io/docs/latest/operate/oss_and_stack/management/security/encryption/)
+- [Redis configuration](https://redis.io/docs/latest/operate/oss_and_stack/management/config/)
+- [OpenSSL s_client](https://docs.openssl.org/master/man1/openssl_s_client/)
 
 ## Next
 
-- [Mongodb](/library/quantum-secure/mongodb/)
-- [Postgresql](/library/quantum-secure/postgresql/)
-- [Openssl](/library/quantum-secure/openssl/)
+- [MongoDB](/library/quantum-secure/mongodb/)
+- [PostgreSQL](/library/quantum-secure/postgresql/)
+- [OpenSSL](/library/quantum-secure/openssl/)

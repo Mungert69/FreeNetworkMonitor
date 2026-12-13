@@ -2,36 +2,69 @@
 
 ## What this guide covers
 
-This guide covers TLS key exchange and certificate readiness for IPsec and strongSwan. It does not cover data at rest, code signing or QKD, where those are separate controls.
+This guide covers TLS key exchange and certificate readiness for IPsec and strongSwan. It does not cover data at rest, code signing or QKD. IPsec does not use TLS groups.
 
-## Fix it
+## Check the version and proposals
 
-Check the `ike` and `esp` proposals, the certificate authentication and the strongSwan version. IPsec does not use TLS groups. PQ support is a separate roadmap; do not map a TLS check onto an IPsec tunnel.
+```bash
+ipsec version
+ipsec statusall
+swanctl --list-conns
+```
 
-## Verify it
+Inspect the `ike` and `esp` proposals in the connection configuration. IKE and ESP are separate phases. A strong IKE proposal does not prove the ESP proposal, and a TLS check does not cover either.
 
-Use `ipsec statusall` for the established proposals and test the peer path. The product's TLS checks do not cover IPsec; use a Command Processor for the configuration inventory.
+## Check certificate authentication
 
-## Failure example
+```bash
+ipsec listcerts
+```
 
-A team assumes a hybrid TLS check covers the IPsec VPN. It does not. The HTTPS portal is hybrid and the tunnel proposal is unchanged. State the boundary and treat IPsec separately.
+Confirm the certificate chain, identity and trust. A valid certificate does not prove a post-quantum proposal; IPsec PQ support is a separate protocol/product roadmap.
+
+## Verify the peer path
+
+Use `ipsec statusall` or `swanctl --list-sas` to see the established proposals. Test from the peer network, not only the local host. Record both peers and the negotiated algorithms.
+
+## What the result means
+
+| Result | Meaning | Next step |
+|---|---|---|
+| IKE and ESP use the intended proposals | The tested tunnel negotiated them | Keep the checks recurring |
+| IKE strong, ESP weak | Separate phases | Fix the ESP proposal |
+| Certificate valid, proposal classical | Certificate and proposal are separate | Review the proposal |
+| Tunnel fails | Peer, proposal or certificate mismatch | Check both peers |
+
+## Failure modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| TLS check is green, IPsec is not | Different protocols | Test IPsec separately |
+| IKE works, ESP does not | Proposal mismatch | Check both phases |
+| Certificate error | Chain/identity | Check the peer certificate |
+| Only one peer works | Different configuration | Test both peers |
 
 ## Automate it
 
-- Use a Command Processor to collect the version, linked TLS library and effective configuration.
-- Use an AgentFlow to inventory the host, add the `quantum` and `quantumcert` checks and produce a report.
-- Use a Connect to repeat the check and alert on regression.
+- Use a Command Processor to collect the strongSwan version, connection config and proposals.
+- Use an AgentFlow to inventory peers and record the established proposals.
+- Use a Connect to repeat the checks and alert on regression.
 
 ## Limits
 
-- One target, one port and one agent per check.
-- The agent's algorithm set matters.
-- Key exchange and certificate signatures are separate.
-- No data-at-rest or QKD coverage.
-- A clean check does not prove every service or virtual host is configured.
+- IPsec is not TLS; the `quantum` endpoint does not test it.
+- IKE and ESP are separate phases.
+- Certificate and proposal are separate.
+- A clean check does not prove every peer or tunnel.
+
+## Sources
+
+- [strongSwan documentation](https://docs.strongswan.org/)
+- [RFC 7296 IKEv2](https://www.rfc-editor.org/rfc/rfc7296)
+- [NIST IPsec guidance](https://csrc.nist.gov/)
 
 ## Next
 
-- [Wireguard](/library/quantum-secure/wireguard/)
-- [Openvpn](/library/quantum-secure/openvpn/)
-- [Openssl](/library/quantum-secure/openssl/)
+- [WireGuard](/library/quantum-secure/wireguard/)
+- [OpenVPN](/library/quantum-secure/openvpn/)
+- [OpenSSL](/library/quantum-secure/openssl/)

@@ -2,33 +2,71 @@
 
 ## What this guide covers
 
-This guide covers TLS key exchange and certificate readiness for GitLab. It does not cover data at rest, code signing or QKD, where those are separate controls.
+This guide covers TLS key exchange and certificate readiness for GitLab. It does not cover data at rest, code signing, runner security or QKD. It does not prove every GitLab service.
 
-## Fix it
+## Check the configuration
 
-Check the GitLab external URL, the registry URL, the certificate files and the reverse proxy. The proxy may terminate TLS before GitLab. Test both hostnames and the backend if relevant.
+```bash
+grep -E 'external_url|registry_external_url|nginx\[' /etc/gitlab/gitlab.rb
+gitlab-ctl status
+```
 
-## Verify it
+The main URL and registry URL can be different hostnames with different certificates. A reverse proxy may terminate TLS before GitLab. Test the hostnames clients use.
 
-Use `openssl s_client` against the GitLab and registry hostnames. Add the hosts on `quantum`/`quantumcert` from an agent that can reach them. Record the proxy and backend.
+## Verify the main URL
 
-## Failure example
+```bash
+openssl s_client -connect gitlab.example.com:443 -servername gitlab.example.com \
+  -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null \
+  | grep -i "Negotiated TLS1.3 group"
+```
 
-The main GitLab URL is hybrid, but the registry uses a separate old certificate and TLS configuration. The primary check is green and the registry is not. Test each hostname.
+## Verify the registry
+
+```bash
+openssl s_client -connect registry.example.com:443 -servername registry.example.com \
+  -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null \
+  | grep -i "Negotiated TLS1.3 group"
+```
+
+Add both hosts to `quantum`/`quantumcert`. If a proxy terminates TLS, test the proxy and the backend separately.
+
+## What the result means
+
+| Result | Meaning | Next step |
+|---|---|---|
+| Main and registry hybrid | Both tested hostnames negotiated the group | Keep the checks recurring |
+| Main hybrid, registry classical | Separate endpoint/certificate | Fix the registry |
+| Proxy hybrid, backend classical | Separate hop | Test/fix the backend |
+| Trust failure | Certificate/hostname | Fix the trust path |
+
+## Failure modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Main works, registry does not | Separate URL/certificate | Check registry config |
+| Browser works, CLI does not | Different trust store | Check the CLI CA |
+| Proxy terminates TLS | The proxy is the endpoint | Test the proxy hop |
+| Certificate expired | Renewal failed | Check the certificate lifecycle |
 
 ## Automate it
 
-- Use a Command Processor to collect the version, linked TLS library and effective configuration.
-- Use an AgentFlow to inventory the host, add the `quantum` and `quantumcert` checks and produce a report.
-- Use a Connect to repeat the check and alert on regression.
+- Use a Command Processor to collect the GitLab version and TLS config.
+- Use an AgentFlow to add main and registry checks and produce a report.
+- Use a Connect to repeat the checks and alert on regression.
 
 ## Limits
 
 - One target, one port and one agent per check.
-- The agent's algorithm set matters.
-- Key exchange and certificate signatures are separate.
-- No data-at-rest or QKD coverage.
-- A clean check does not prove every service or virtual host is configured.
+- Main URL, registry and backend are separate.
+- Proxy and GitLab TLS are separate.
+- A clean check does not prove every GitLab service.
+
+## Sources
+
+- [GitLab TLS](https://docs.gitlab.com/omnibus/settings/ssl/)
+- [GitLab registry](https://docs.gitlab.com/ee/administration/packages/container_registry.html)
+- [OpenSSL s_client](https://docs.openssl.org/master/man1/openssl_s_client/)
 
 ## Next
 

@@ -2,36 +2,78 @@
 
 ## What this guide covers
 
-This guide covers TLS key exchange and certificate readiness for AD and LDAP. It does not cover data at rest, code signing or QKD, where those are separate controls.
+This guide covers TLS key exchange and certificate readiness for AD and LDAP. It does not cover data at rest, Kerberos, authorisation or QKD. Channel binding is a separate control; enabling it is not a PQ fix.
 
-## Fix it
+## Check the domain controller certificate
 
-Check the LDAPS certificate, the DC's Schannel policy and the client trust store. Channel binding is a separate control; enabling it is not a PQ fix. Test the client path your applications use.
+```powershell
+Get-ChildItem Cert:\LocalMachine\My |
+  Select-Object Subject, Thumbprint, NotAfter
+```
 
-## Verify it
+Confirm the DC certificate is valid for LDAPS, trusted by clients and bound to the directory service. A certificate in the store is not proof that LDAPS uses it.
 
-Use `openssl s_client -connect dc.example.com:636 -groups X25519MLKEM768` and a directory client probe. Add the host on `quantum`/`quantumcert` from an agent that can reach the DC.
+## Check the DC policy
 
-## Failure example
+```powershell
+Get-TlsEccCurve
+```
 
-The DC certificate is valid and trusted, but the client uses an old LDAP library with a classical library. The server check passes and the application stays classical. Test the client stack.
+The DC uses Schannel for LDAPS. Check the OS build and policy. Older Windows builds cannot add hybrid groups with a registry key.
+
+## Verify the LDAPS endpoint
+
+```bash
+openssl s_client -connect dc.example.com:636 \
+  -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null \
+  | grep -i "Negotiated TLS1.3 group"
+```
+
+Add the DC to `quantum`/`quantumcert` from an agent that can reach port 636.
+
+## Verify the client path
+
+Use the LDAP client library and trust store the application uses. A desktop `openssl` result does not prove the application negotiates the group. Record the client library and result.
+
+## What the result means
+
+| Result | Meaning | Next step |
+|---|---|---|
+| DC and client hybrid | Both tested paths negotiated the group | Keep the checks recurring |
+| DC hybrid, client classical | Client library/trust differs | Test/update the client |
+| DC classical | Schannel policy or certificate | Check the DC |
+| Trust failure | Chain, hostname or channel binding | Fix the trust path |
+
+## Failure modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| LDAPS fails after a certificate change | Binding/chain | Check the DC certificate |
+| Client fails only with channel binding | Channel binding policy | Review the client/DC |
+| Older Windows build | No hybrid Schannel group | Update Windows |
+| Desktop works, app does not | Different LDAP library | Test the app path |
 
 ## Automate it
 
-- Use a Command Processor to collect the version, linked TLS library and effective configuration.
-- Use an AgentFlow to inventory the host, add the `quantum` and `quantumcert` checks and produce a report.
-- Use a Connect to repeat the check and alert on regression.
+- Use a Command Processor to collect the DC certificate, Schannel groups and LDAPS settings.
+- Use an AgentFlow to add the DC and client checks and produce a report.
+- Use a Connect to repeat the checks and alert on regression.
 
 ## Limits
 
 - One target, one port and one agent per check.
-- The agent's algorithm set matters.
-- Key exchange and certificate signatures are separate.
-- No data-at-rest or QKD coverage.
-- A clean check does not prove every service or virtual host is configured.
+- DC and client are separate results.
+- Channel binding and TLS are separate.
+- A clean check does not prove every DC, site or client.
+
+## Sources
+
+- [LDAP over TLS](https://learn.microsoft.com/troubleshoot/windows-server/active-directory/ldap-over-ssl-port-636)
+- [Windows TLS registry settings](https://learn.microsoft.com/windows-server/security/tls/tls-registry-settings)
+- [OpenSSL s_client](https://docs.openssl.org/master/man1/openssl_s_client/)
 
 ## Next
 
 - [Keycloak](/library/quantum-secure/keycloak/)
-- [Windows Certstore](/library/quantum-secure/windows-certstore/)
-- [Openssl](/library/quantum-secure/openssl/)
+- [Windows certificate store](/library/quantum-secure/windows-certstore/)
+- [OpenSSL](/library/quantum-secure/openssl/)

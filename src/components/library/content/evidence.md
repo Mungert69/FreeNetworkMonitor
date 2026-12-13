@@ -2,36 +2,76 @@
 
 ## What this guide covers
 
-This guide covers TLS key exchange and certificate readiness for Evidence and migration reporting. It does not cover data at rest, code signing or QKD, where those are separate controls.
+This guide covers TLS key exchange and certificate readiness for evidence and migration reporting. It does not cover data at rest, code signing or QKD. It does not certify an organisation.
 
-## Fix it
+## Record the five facts
 
-Record the target, endpoint, agent, timestamp and result for every check. Keep the scope and exclusions. A clean result is evidence, not a certification. Use reports to show the trend and the gaps.
+For every check, record:
 
-## Verify it
+| Field | Example |
+|---|---|
+| Target | `www.example.com:443` |
+| Agent | `linux-eu-1` |
+| Date | `2026-12-13` |
+| Result | `X25519MLKEM768` or `X25519` |
+| Scope | edge only, origin, certificate, trust |
 
-Use `get_host_data` for the latest result, the chart for history and the weekly report for the summary. Add the key services to a Connect so the evidence stays current.
+A result without the agent and scope is not reproducible.
 
-## Failure example
+## Use the history
 
-A report shows a green certificate and the team calls the service migration-complete. The key exchange was never tested and the origin was not in scope. Record what was actually checked.
+`get_host_data` gives the latest result. The chart gives history. The weekly report gives the summary. Add the key services to a Connect so the evidence stays current.
+
+## Separate the properties
+
+- Key exchange (ML-KEM / hybrid group).
+- Certificate signature (RSA/ECDSA/ML-DSA).
+- Trust and chain.
+- Data at rest.
+- Code signing.
+- QKD.
+
+Do not collapse them into one “quantum-safe” claim.
+
+## What the result means
+
+| Result | Meaning | Next step |
+|---|---|---|
+| Current hybrid result with agent/date/scope | Reproducible evidence | Keep the record |
+| Green certificate only | Certificate property, not key exchange | Test the group |
+| Historical result with no agent | Not reproducible | Re-run with a named agent |
+| Mixed fleet | Some targets remain classical | Prioritise the gaps |
+
+## Failure modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Report says “complete” with no scope | Overclaim | Add scope/exclusions |
+| Result has no agent/date | Not reproducible | Re-run and record |
+| Certificate conflated with key exchange | Separate properties | Split the result |
+| Stale evidence | No recurring check | Add a Connect |
 
 ## Automate it
 
-- Use a Command Processor to collect the version, linked TLS library and effective configuration.
-- Use an AgentFlow to inventory the host, add the `quantum` and `quantumcert` checks and produce a report.
-- Use a Connect to repeat the check and alert on regression.
+- Use a Command Processor to collect the result and metadata.
+- Use an AgentFlow to build a migration record from the checks.
+- Use a Connect to keep the evidence current.
 
 ## Limits
 
 - One target, one port and one agent per check.
-- The agent's algorithm set matters.
-- Key exchange and certificate signatures are separate.
-- No data-at-rest or QKD coverage.
-- A clean check does not prove every service or virtual host is configured.
+- Evidence is not a certification.
+- Scope and exclusions matter.
+- A clean check does not prove every service.
+
+## Sources
+
+- [NIST post-quantum cryptography](https://csrc.nist.gov/projects/post-quantum-cryptography)
+- [NIST SP 800-57](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)
+- [OpenSSL s_client](https://docs.openssl.org/master/man1/openssl_s_client/)
 
 ## Next
 
 - [Certificates](/library/quantum-secure/certificates/)
-- [Openssl](/library/quantum-secure/openssl/)
+- [OpenSSL](/library/quantum-secure/openssl/)
 - [Cloudflare](/library/quantum-secure/cloudflare/)

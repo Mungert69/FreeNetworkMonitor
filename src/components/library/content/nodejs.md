@@ -2,36 +2,81 @@
 
 ## What this guide covers
 
-This guide covers TLS key exchange and certificate readiness for Node.js. It does not cover data at rest, code signing or QKD.
+This guide covers TLS key exchange and certificate readiness for Node.js. It does not cover data at rest, code signing or QKD. It does not prove every container, worker or client.
 
-## Fix it
+## Check the Node build
 
-Run `node -p process.versions.openssl` and check the Node release. Set `ecdhCurve` on `tls.createSecureContext` if you need an explicit group list; include `X25519MLKEM768` first. A reverse proxy may terminate TLS before Node.
+```bash
+node -p process.versions
+node -p process.versions.openssl
+node -p process.execPath
+```
 
-## Verify it
+The `node` on `PATH` may not be the runtime that launched the service. Check the container image, service unit or process manager. Node bundles OpenSSL, so the host OpenSSL version is not evidence.
 
-Use `openssl s_client -groups X25519MLKEM768` against the service. For a Node client, run a TLS probe with the same Node build. Add the host on `quantum`/`quantumcert`.
+## Check the TLS context
 
-## Failure example
+Inspect `tls.createSecureContext` and `https.createServer` options. If `ecdhCurve` is set, include `X25519MLKEM768` first and keep a classical fallback:
 
-Node is upgraded on the host, but the service runs in a container with an older Node image. The host test passes and the container stays classical. Rebuild the image with the current Node base.
+```js
+tls.createSecureContext({
+  ecdhCurve: "X25519MLKEM768:X25519:prime256v1"
+});
+```
+
+Setting `ecdhCurve` can override the defaults. A reverse proxy may terminate TLS before Node; test the hop that terminates it.
+
+## Verify the service
+
+From a 3.5+ OpenSSL client:
+
+```bash
+openssl s_client -connect host.example.com:443 -servername host.example.com \
+  -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null \
+  | grep -i "Negotiated TLS1.3 group"
+```
+
+For a Node client, run a TLS probe with the same Node build and trust store. Add the host to `quantum`/`quantumcert`.
+
+## What the result means
+
+| Result | Meaning | Next step |
+|---|---|---|
+| Service and client hybrid | Both tested paths negotiated the group | Keep the checks recurring |
+| Host Node hybrid, container classical | Image bundles an older Node/OpenSSL | Rebuild the image |
+| Service classical | `ecdhCurve` or the Node build removed the group | Check the TLS context |
+| Trust failure | CA/hostname issue | Fix the trust path |
+
+## Failure modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Host is upgraded, container is not | Different Node image | Rebuild the container |
+| Explicit `ecdhCurve` removes hybrid | Custom list lacks the group | Add it first |
+| Proxy terminates TLS | The proxy is the endpoint | Test the proxy hop |
+| `node` CLI and service differ | Different runtime | Check the process/container |
 
 ## Automate it
 
-- Use a Command Processor to collect the version, linked TLS library and effective configuration.
-- Use an AgentFlow to inventory the host, add the `quantum` and `quantumcert` checks and produce a report.
-- Use a Connect to repeat the check and alert on regression.
+- Use a Command Processor to collect the Node version, OpenSSL version and TLS context.
+- Use an AgentFlow to add service and client checks and produce a report.
+- Use a Connect to repeat the checks and alert on regression.
 
 ## Limits
 
 - One target, one port and one agent per check.
-- The agent's algorithm set matters.
-- Key exchange and certificate signatures are separate.
-- No data-at-rest or QKD coverage.
-- A clean check does not prove every service or virtual host is configured.
+- Node bundles its own OpenSSL.
+- The service runtime may differ from the shell runtime.
+- A clean check does not prove every worker, container or client.
+
+## Sources
+
+- [Node.js TLS](https://nodejs.org/api/tls.html)
+- [Node.js HTTPS](https://nodejs.org/api/https.html)
+- [OpenSSL s_client](https://docs.openssl.org/master/man1/openssl_s_client/)
 
 ## Next
 
 - [Java](/library/quantum-secure/java/)
-- [Dotnet](/library/quantum-secure/dotnet/)
-- [Openssl](/library/quantum-secure/openssl/)
+- [.NET](/library/quantum-secure/dotnet/)
+- [OpenSSL](/library/quantum-secure/openssl/)

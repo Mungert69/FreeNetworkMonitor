@@ -2,36 +2,75 @@
 
 ## What this guide covers
 
-This guide covers TLS key exchange and certificate readiness for GitHub Actions. It does not cover data at rest, code signing or QKD, where those are separate controls.
+This guide covers TLS key exchange and certificate readiness for GitHub Actions. It does not cover data at rest, code signing or QKD. It does not prove GitHub-hosted infrastructure.
 
-## Fix it
+## Separate the layers
 
-Check the self-hosted runner version, its egress proxy and the services your jobs call. GitHub-hosted infrastructure is managed by GitHub. OIDC token endpoints are external dependencies; test the services you own.
+- GitHub-hosted runners and GitHub OIDC endpoints are managed by GitHub.
+- A self-hosted runner and its egress proxy are yours.
+- The services your jobs call are yours.
 
-## Verify it
+Test the services you own, not the GitHub platform.
 
-Use `openssl s_client` against the services your jobs call and the self-hosted runner endpoint. Add those hosts on `quantum`/`quantumcert` from an agent in the runner network.
+## Check a self-hosted runner
 
-## Failure example
+```bash
+./run.sh --version
+openssl version -a
+env | grep -i proxy
+```
 
-The workflow calls an internal HTTPS service with an old library. The GitHub-hosted runner is fine; the internal service is classical. Test the service, not the runner platform.
+Record the runner version, OS, egress proxy and the TLS library. A runner can use a proxy that terminates or inspects TLS; test the actual path.
+
+## Verify a service your job calls
+
+```bash
+openssl s_client -connect internal.example.com:443 -servername internal.example.com \
+  -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null \
+  | grep -i "Negotiated TLS1.3 group"
+```
+
+Add the service to `quantum`/`quantumcert` from an agent in the runner network. For OIDC, record that the endpoint is external and outside your control.
+
+## What the result means
+
+| Result | Meaning | Next step |
+|---|---|---|
+| Self-hosted runner and service hybrid | The tested path negotiated the group | Keep the checks recurring |
+| Service classical | The internal service is the blocker | Fix the service |
+| Runner proxy intercepts TLS | The proxy is the endpoint | Test the proxy path |
+| GitHub endpoint changes | External dependency | Record and monitor |
+
+## Failure modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Workflow works locally, not in CI | Runner network/proxy | Check the runner path |
+| Internal service is classical | Service TLS config | Fix the service |
+| OIDC works but service does not | Different endpoints | Test the service |
+| Proxy certificate error | Custom CA | Add the CA to the runner |
 
 ## Automate it
 
-- Use a Command Processor to collect the version, linked TLS library and effective configuration.
-- Use an AgentFlow to inventory the host, add the `quantum` and `quantumcert` checks and produce a report.
-- Use a Connect to repeat the check and alert on regression.
+- Use a Command Processor to collect the runner version and egress configuration.
+- Use an AgentFlow to add internal service checks and produce a report.
+- Use a Connect to repeat the service checks and alert on regression.
 
 ## Limits
 
-- One target, one port and one agent per check.
-- The agent's algorithm set matters.
-- Key exchange and certificate signatures are separate.
-- No data-at-rest or QKD coverage.
-- A clean check does not prove every service or virtual host is configured.
+- GitHub-hosted infrastructure is external.
+- Runner and service TLS are separate.
+- OIDC endpoints are external dependencies.
+- A clean check does not prove every workflow or service.
+
+## Sources
+
+- [GitHub Actions runner](https://docs.github.com/actions/hosting-your-own-runners)
+- [GitHub OIDC](https://docs.github.com/actions/deployment/security-hardening-your-deployments/about-security-hardening-with-openid-connect)
+- [OpenSSL s_client](https://docs.openssl.org/master/man1/openssl_s_client/)
 
 ## Next
 
-- [Gitlab](/library/quantum-secure/gitlab/)
+- [GitLab](/library/quantum-secure/gitlab/)
 - [Docker](/library/quantum-secure/docker/)
-- [Openssl](/library/quantum-secure/openssl/)
+- [OpenSSL](/library/quantum-secure/openssl/)

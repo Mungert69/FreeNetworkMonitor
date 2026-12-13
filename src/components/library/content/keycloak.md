@@ -2,36 +2,72 @@
 
 ## What this guide covers
 
-This guide covers TLS key exchange and certificate readiness for Keycloak. It does not cover data at rest, code signing or QKD, where those are separate controls.
+This guide covers TLS key exchange and certificate readiness for Keycloak. It does not cover data at rest, OIDC client configuration, authorisation or QKD. It does not prove every realm or client.
 
-## Fix it
+## Check the Keycloak configuration
 
-Check the Keycloak version, the HTTPS configuration, the JVM trust store and any reverse proxy. The proxy may terminate TLS before Keycloak. Test the public endpoint and the backend separately.
+```bash
+bin/kc.sh show-config
+java -version
+```
 
-## Verify it
+Inspect the HTTPS settings, the certificate/keystore paths and the truststore. Keycloak can terminate TLS itself or sit behind a reverse proxy. The proxy may be the endpoint clients actually use.
 
-Use `openssl s_client -groups X25519MLKEM768` against the public hostname and the Keycloak backend. Add the host on `quantum`/`quantumcert` from an agent that can reach it.
+## Check the JVM
 
-## Failure example
+The JVM version, security policy and truststore affect Keycloak's TLS. Check the JVM that runs the service, not the shell `java`. A custom truststore can reject a chain even when the certificate is valid.
 
-The proxy is hybrid, but the Keycloak backend uses an older JVM. The public check is green and the backend is classical. Test the hop that matters to your architecture.
+## Verify the public endpoint
+
+```bash
+openssl s_client -connect sso.example.com:443 -servername sso.example.com \
+  -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null \
+  | grep -i "Negotiated TLS1.3 group"
+```
+
+## Verify the backend
+
+If a proxy forwards to Keycloak over HTTPS, test the backend hostname and port separately. A hybrid public endpoint does not prove the proxy-to-Keycloak hop.
+
+## What the result means
+
+| Result | Meaning | Next step |
+|---|---|---|
+| Public and backend hybrid | Both tested hops negotiated the group | Keep the checks recurring |
+| Public hybrid, backend classical | Proxy and Keycloak differ | Fix the backend JVM/config |
+| Public classical | Proxy or Keycloak edge config | Check the terminating hop |
+| Trust failure | Keystore/truststore/hostname | Fix the trust path |
+
+## Failure modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Proxy is hybrid, Keycloak is not | Separate backend hop | Test the backend |
+| Keycloak fails after a JVM change | Truststore or policy | Check the JVM config |
+| Custom truststore rejects the chain | Missing CA | Fix the truststore |
+| Realm works, admin console does not | Different endpoint | Test each endpoint |
 
 ## Automate it
 
-- Use a Command Processor to collect the version, linked TLS library and effective configuration.
-- Use an AgentFlow to inventory the host, add the `quantum` and `quantumcert` checks and produce a report.
-- Use a Connect to repeat the check and alert on regression.
+- Use a Command Processor to collect the Keycloak version, JVM and TLS configuration.
+- Use an AgentFlow to add public and backend checks and produce a report.
+- Use a Connect to repeat the checks and alert on regression.
 
 ## Limits
 
 - One target, one port and one agent per check.
-- The agent's algorithm set matters.
-- Key exchange and certificate signatures are separate.
-- No data-at-rest or QKD coverage.
-- A clean check does not prove every service or virtual host is configured.
+- Public and backend hops are separate.
+- JVM and proxy TLS are separate.
+- A clean check does not prove every realm or client.
+
+## Sources
+
+- [Keycloak TLS](https://www.keycloak.org/server/enabletls)
+- [Keycloak configuration](https://www.keycloak.org/server/configuration)
+- [OpenSSL s_client](https://docs.openssl.org/master/man1/openssl_s_client/)
 
 ## Next
 
 - [Java](/library/quantum-secure/java/)
-- [Ad Ldap](/library/quantum-secure/ad-ldap/)
-- [Openssl](/library/quantum-secure/openssl/)
+- [AD and LDAP](/library/quantum-secure/ad-ldap/)
+- [OpenSSL](/library/quantum-secure/openssl/)

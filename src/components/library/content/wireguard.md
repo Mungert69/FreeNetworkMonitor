@@ -2,36 +2,73 @@
 
 ## What this guide covers
 
-This guide covers TLS key exchange and certificate readiness for WireGuard. It does not cover data at rest, code signing or QKD, where those are separate controls.
+This guide covers TLS key exchange and certificate readiness for WireGuard. It does not cover data at rest, code signing or QKD. It does not test the WireGuard tunnel as TLS.
 
-## Fix it
+## Understand the boundary
 
-WireGuard uses Noise, not TLS. There is no `quantum` group to enable in the WireGuard interface. If you need PQ protection, treat it as a protocol and product decision, not a TLS configuration change. The product can test the management plane or an HTTPS endpoint in front of it.
+WireGuard uses Noise, not TLS. There is no `quantum` group to enable in the WireGuard interface. A TLS check of an HTTPS management page does not test the tunnel.
 
-## Verify it
+## Check the tunnel state
 
-Use `wg show` for the tunnel state and test any HTTPS management endpoint with `openssl s_client`/`quantum`. Do not describe a WireGuard tunnel as TLS-tested.
+```bash
+wg show
+wg showconf wg0
+ip addr show wg0
+```
 
-## Failure example
+Record the interface, peers, allowed IPs and latest handshake. This is operational state, not a cryptographic readiness result.
 
-A team expects the TLS quantum check to cover WireGuard. It does not; the tunnel uses Noise. The management endpoint is hybrid, but the tunnel is outside the check. State the boundary.
+## Check the management plane
+
+If the management UI or API is HTTPS, test that endpoint separately:
+
+```bash
+openssl s_client -connect vpn.example.com:443 -servername vpn.example.com \
+  -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null \
+  | grep -i "Negotiated TLS1.3 group"
+```
+
+Add the HTTPS endpoint to `quantum`/`quantumcert` if it is in scope. Do not label the WireGuard tunnel as TLS-tested.
+
+## What the result means
+
+| Result | Meaning | Next step |
+|---|---|---|
+| HTTPS management hybrid | The tested management endpoint negotiated the group | Keep the check recurring |
+| Tunnel is classical/Noise | The tunnel is outside the TLS check | State the boundary |
+| Management classical | The HTTPS endpoint is the blocker | Fix the management TLS |
+| Tunnel handshake fails | Keys, routes or peer config | Troubleshoot WireGuard separately |
+
+## Failure modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| TLS check does not cover the tunnel | WireGuard is not TLS | Document the boundary |
+| Management page is hybrid, tunnel is not | Separate protocols | Treat as separate controls |
+| Handshake fails after a key change | Peer keys/routes | Check `wg show` |
+| No handshake | Endpoint/firewall/NAT | Check connectivity |
 
 ## Automate it
 
-- Use a Command Processor to collect the version, linked TLS library and effective configuration.
-- Use an AgentFlow to inventory the host, add the `quantum` and `quantumcert` checks and produce a report.
-- Use a Connect to repeat the check and alert on regression.
+- Use a Command Processor to collect `wg show` and the management endpoint.
+- Use an AgentFlow to record the tunnel state and the HTTPS check.
+- Use a Connect to repeat the management check and alert on regression.
 
 ## Limits
 
-- One target, one port and one agent per check.
-- The agent's algorithm set matters.
-- Key exchange and certificate signatures are separate.
-- No data-at-rest or QKD coverage.
-- A clean check does not prove every service or virtual host is configured.
+- WireGuard is not TLS.
+- The tunnel and management plane are separate.
+- A TLS check does not prove PQ protection for the tunnel.
+- A clean check does not prove every peer or route.
+
+## Sources
+
+- [WireGuard protocol](https://www.wireguard.com/protocol/)
+- [WireGuard documentation](https://www.wireguard.com/)
+- [OpenSSL s_client](https://docs.openssl.org/master/man1/openssl_s_client/)
 
 ## Next
 
-- [Openvpn](/library/quantum-secure/openvpn/)
-- [Ipsec](/library/quantum-secure/ipsec/)
-- [Openssh](/library/quantum-secure/openssh/)
+- [OpenVPN](/library/quantum-secure/openvpn/)
+- [IPsec](/library/quantum-secure/ipsec/)
+- [OpenSSH](/library/quantum-secure/openssh/)

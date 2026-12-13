@@ -2,36 +2,80 @@
 
 ## What this guide covers
 
-This guide covers TLS key exchange and certificate readiness for macOS. It does not cover data at rest, code signing or QKD.
+This guide covers TLS key exchange and certificate readiness for macOS. It does not cover data at rest, code signing, notarisation or QKD. It does not prove every browser, app or embedded library on the Mac.
 
-## Fix it
+## Check the macOS version and trust store
 
-Inventory the macOS version, the trust store and the TLS client used by the application. A Homebrew OpenSSL is not the system TLS stack. Test the actual client path, not only `openssl` from a terminal.
+```bash
+sw_vers
+security find-certificate -a -p /Library/Keychains/System.keychain >/dev/null
+security find-certificate -a -p ~/Library/Keychains/login.keychain-db >/dev/null
+```
 
-## Verify it
+The System keychain and the login keychain are separate. A certificate trusted in one may not be trusted by the application you are testing.
 
-Use `openssl s_client` from the client build, `security find-certificate` for trust, and the product's `quantum` check from an agent on the same network. Record the macOS version and client.
+## Check the TLS client
 
-## Failure example
+The system `openssl` is not necessarily the library an app uses. Check both:
 
-The server negotiates hybrid ML-KEM with a Linux client, but the Mac application uses an older embedded library. The server is fine; the client path is not. Test the client the users actually run.
+```bash
+/usr/bin/openssl version -a
+openssl version -a
+```
+
+A Homebrew OpenSSL in `PATH` is a different build from the system TLS stack. Browsers, Swift/Objective-C apps and bundled runtimes can each use a different library.
+
+## Verify the server
+
+From the Mac or a network agent:
+
+```bash
+openssl s_client -connect host.example.com:443 -servername host.example.com \
+  -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null \
+  | grep -i "Negotiated TLS1.3 group"
+```
+
+If the Mac is the client you care about, test the actual app or runtime, not only the terminal OpenSSL.
+
+## What the result means
+
+| Result | Meaning | Next step |
+|---|---|---|
+| Mac client and server hybrid | The tested client path negotiated the group | Keep the checks recurring |
+| Server hybrid, Mac app classical | The app uses an older or different TLS stack | Update the app/runtime |
+| Server classical | The server or an intermediary does not offer the group | Fix the server hop |
+| Trust failure | Keychain or hostname issue | Fix the trust path |
+
+## Failure modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Terminal OpenSSL is hybrid, app is not | App uses another TLS stack | Test the app runtime |
+| Homebrew OpenSSL differs from `/usr/bin/openssl` | Different builds | Record which one you tested |
+| Certificate trusted in login keychain only | App uses the System keychain | Install trust where the app looks |
+| Proxy intercepts TLS | The proxy is the effective endpoint | Test the proxy path |
 
 ## Automate it
 
-- Use a Command Processor to collect the version, linked TLS library and effective configuration.
-- Use an AgentFlow to inventory the host, add the `quantum` and `quantumcert` checks and produce a report.
-- Use a Connect to repeat the check and alert on regression.
+- Use a Command Processor to collect the macOS version, trust store and client library.
+- Use an AgentFlow to add the server and client checks and produce a report.
+- Use a Connect to repeat the checks and alert on regression.
 
 ## Limits
 
 - One target, one port and one agent per check.
-- The agent's algorithm set matters.
-- Key exchange and certificate signatures are separate.
-- No data-at-rest or QKD coverage.
-- A clean check does not prove every service or virtual host is configured.
+- macOS system and app TLS stacks can differ.
+- Trust and key exchange are separate.
+- A clean check does not prove every browser, app or user keychain.
+
+## Sources
+
+- [macOS security command line](https://support.apple.com/guide/security/security-command-line-tools-sec1d3e3b3e3b/web)
+- [OpenSSL s_client](https://docs.openssl.org/master/man1/openssl_s_client/)
+- [Apple platform security](https://support.apple.com/guide/security/welcome/web)
 
 ## Next
 
-- [Windows Certstore](/library/quantum-secure/windows-certstore/)
-- [Openssl](/library/quantum-secure/openssl/)
+- [Windows certificate store](/library/quantum-secure/windows-certstore/)
+- [OpenSSL](/library/quantum-secure/openssl/)
 - [Certificates](/library/quantum-secure/certificates/)

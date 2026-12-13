@@ -8,6 +8,8 @@ export const additionalGuides = [
     platforms: ["AWS"],
     tags: "aws cloudfront alb cloudfront post-quantum mlkem tls 1.3 origin",
     lastVerified: "2026-12-04",
+    questions: ["Does CloudFront make my ALB or origin post-quantum?", "How do I test the origin behind CloudFront?", "Does a P-384 certificate make the session hybrid?"],
+    answers: ["No. CloudFront terminates the viewer connection; the ALB or origin is a separate TLS hop. A hybrid public result only proves the edge. Test the listener policy and the origin library separately, from an agent that can reach each hop.", "Run openssl s_client with -groups X25519MLKEM768 against the origin hostname from an agent in the VPC, and add the origin to quantum and quantumcert. Record the agent and date. Do not use the public CloudFront result as the origin result.", "No. The certificate curve is a classical property of the certificate key. Hybrid ML-KEM protects key exchange, and ML-DSA protects signatures. Test the negotiated group separately from the certificate."],
     related: ["cloudflare", "nginx", "openssl"],
   },
   {
@@ -18,6 +20,8 @@ export const additionalGuides = [
     platforms: ["Azure"],
     tags: "azure front door post-quantum mlkem tls 1.3 origin",
     lastVerified: "2026-12-04",
+    questions: ["Does Front Door make my origin post-quantum?", "How do I test both Front Door hops?", "Does the App Service TLS policy cover the Front Door edge?"],
+    answers: ["No. Front Door terminates the viewer connection at the edge and opens a separate connection to the origin. A hybrid public result does not prove the App Service, VM, container or on-premises origin. Test the origin from an agent that can reach it.", "Test the public hostname from an external agent and the origin from an in-VNet agent. Use quantum for key exchange, quantumcert for the certificate and https for trust. Record which agent measured each hop.", "No. Front Door and App Service are separate TLS endpoints. The custom-domain policy controls the edge; the App Service policy controls its own listener. Changing one does not automatically change the other."],
     related: ["cloudflare", "nginx", "openssl"],
   },
   {
@@ -28,6 +32,8 @@ export const additionalGuides = [
     platforms: ["Fastly", "Akamai"],
     tags: "fastly akamai cdn post-quantum mlkem tls 1.3 origin",
     lastVerified: "2026-12-04",
+    questions: ["Does a post-quantum CDN edge cover my origin?", "How do I test the Fastly or Akamai origin?", "Is vendor origin telemetry enough evidence?"],
+    answers: ["No. The CDN terminates the viewer connection at its edge; the origin connection is separate. A hybrid public result only proves the edge. Test the origin hostname or IP from an agent inside the origin network.", "Use an agent that can reach the origin and run openssl s_client with -groups X25519MLKEM768 against the origin hostname. Add the origin to quantum and quantumcert. If the origin is private, the agent must be inside that network.", "Treat it as a lead. Vendor telemetry may describe a different hostname, port, POP or origin path. Confirm the exact target with your own check and record the agent, date and result."],
     related: ["cloudflare", "nginx", "openssl"],
   },
   {
@@ -38,6 +44,8 @@ export const additionalGuides = [
     platforms: ["All agents"],
     tags: "certificate acme 47 day tls expiry chain quantumcert",
     lastVerified: "2026-12-04",
+    questions: ["Does a P-384 certificate make TLS post-quantum?", "How do I check the served certificate and the key exchange?", "Why does the CDN renew but the origin still fail?"],
+    answers: ["No. P-384 is a stronger classical curve. It raises the classical margin on the certificate key but does not resist a quantum attack on the signature. Hybrid ML-KEM protects key exchange; ML-DSA protects authentication.", "Use openssl s_client with openssl x509 to inspect the served certificate, then run a separate s_client with -groups X25519MLKEM768 for the key exchange. The two results are separate.", "The CDN and origin use separate certificates and TLS configurations. A renewed edge certificate does not change the origin. Test both endpoints and check the origin's chain and library."],
     related: ["openssl", "cloudflare", "cloudflare"],
   },
   {
@@ -48,6 +56,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "debian ubuntu openssl package libssl post-quantum mlkem",
     lastVerified: "2026-12-04",
+    questions: ["Does a new openssl shell binary mean nginx uses it?", "How do I check which libssl a service actually links?", "Why did the upgrade not change the result?"],
+    answers: ["No. The shell binary and the daemon can link different libraries. Check the service binary with ldd, the running process maps, or the container's library. A 3.5 shell binary is not evidence for nginx, Apache or Postfix.", "Use ldd on the service binary, inspect /proc/<pid>/maps for the running process, and check inside the container when the service runs in Docker. Confirm the effective TLS configuration as well.", "The process may still be running with the old library. Reload or restart the service, then retest. A package upgrade alone does not change a running daemon."],
     related: ["linux-openssl", "nginx", "apache"],
   },
   {
@@ -58,6 +68,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "rhel rocky alma crypto policy openssl post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does OpenSSL support mean my service can use hybrid TLS?", "How do I see the active crypto policy?", "Should I switch the host to the LEGACY policy to make the test pass?"],
+    answers: ["No. The system crypto policy and the service configuration can remove the group. Check update-crypto-policies --show, the linked library and the effective service config. The host policy affects more than one service.", "Run update-crypto-policies --show and inspect /etc/crypto-policies/state/current. Record the policy with the test result. Do not change it without understanding the host-wide effect.", "No. Do not weaken the whole host for one check. Fix the service configuration or use a targeted policy where supported. Record the rollback before changing the system policy."],
     related: ["linux-openssl", "nginx", "apache"],
   },
   {
@@ -68,6 +80,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "suse openssl crypto policy post-quantum mlkem",
     lastVerified: "2026-12-04",
+    questions: ["Does upgrading the OpenSSL package change the running service?", "How do I check the SUSE crypto policy?", "Where is the TLS group configured?"],
+    answers: ["No. The running process may still map the old library. Restart or reload the service after the upgrade, then retest. A package version alone does not prove the daemon uses it.", "Run update-crypto-policies --show and record the policy. Check the OpenSSL package and the service linkage. The policy and the service configuration are separate controls.", "The linked OpenSSL and the service configuration decide. Check ldd and the effective TLS settings. A policy can remove groups even when the library supports them."],
     related: ["linux-openssl", "nginx", "apache"],
   },
   {
@@ -78,6 +92,8 @@ export const additionalGuides = [
     platforms: ["Windows"],
     tags: "windows certificate store schannel tls client trust post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does a certificate in the Windows store mean the service uses it?", "How do I check which Schannel groups Windows offers?", "Does trusting a post-quantum certificate make the session post-quantum?"],
+    answers: ["No. The store is an inventory; the service uses the certificate in its binding or application configuration. Check netsh http show sslcert for IIS or the application's own certificate setting. A certificate can be installed correctly and still not be served.", "Run Get-TlsEccCurve in an elevated PowerShell session. Windows 11 24H2+ and Windows Server 2025 with current updates can expose hybrid Schannel groups. Older builds cannot add them with a registry key.", "No. Trust is about the certificate chain and hostname; key exchange is separate. A trusted ML-DSA certificate can still be used with a classical key exchange. Test the negotiated group separately."],
     related: ["windows-iis", "openssl", "certificates"],
   },
   {
@@ -88,6 +104,8 @@ export const additionalGuides = [
     platforms: ["macOS"],
     tags: "macos keychain tls client trust post-quantum mlkem",
     lastVerified: "2026-12-04",
+    questions: ["Does a server test prove macOS clients can negotiate hybrid TLS?", "Is Homebrew OpenSSL the same as the macOS system TLS stack?", "How do I check certificate trust on macOS?"],
+    answers: ["No. A server-side result only proves the server. macOS apps can use the system TLS stack, a bundled library or a browser engine. Test the actual app or runtime, not only openssl from a terminal.", "No. /usr/bin/openssl, a Homebrew OpenSSL and an app's embedded TLS library are separate builds. Record which one you tested. A Homebrew result is not a system or app result.", "Use security find-certificate against the System and login keychains, then test the application. A certificate trusted in one keychain may not be trusted by the app. Trust and key exchange are separate checks."],
     related: ["windows-certstore", "openssl", "certificates"],
   },
   {
@@ -98,6 +116,8 @@ export const additionalGuides = [
     platforms: ["Java"],
     tags: "java jdk tls named groups mlkem post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does the host JDK version prove my Java service supports hybrid TLS?", "How do I check or set the JDK named groups?", "My Java service is behind nginx. Does the JDK still negotiate TLS?"],
+    answers: ["No. The service may use a different JDK, container image, application server or security policy. Check the runtime that launched the process. A new JDK on the host does not help an older bundled runtime.", "Some JDKs expose jdk.tls.namedGroups; others do not. Check your vendor documentation, set it only if supported, and inspect the effective security policy. A policy file can remove groups even when the JDK supports them.", "Not on the client-to-nginx hop. nginx terminates TLS there; the JDK may handle a separate backend connection. Test the terminating hop and the backend hop separately."],
     related: ["dotnet", "nodejs", "openssl"],
   },
   {
@@ -108,6 +128,8 @@ export const additionalGuides = [
     platforms: ["Windows", "Linux"],
     tags: "dotnet sslstream schannel openssl tls post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does the .NET version alone decide whether hybrid TLS is used?", "How does .NET TLS differ on Windows and Linux?", "How do I test a .NET client?"],
+    answers: ["No. On Windows, .NET uses Schannel; on Linux it usually uses OpenSSL. The OS build, linked library, container image and SslStream settings decide. A new .NET runtime on an old backend can still be classical.", "Windows uses Schannel and its policy; Linux uses OpenSSL (or the configured provider). A container can bundle a different OpenSSL from the host. Check the actual runtime and library.", "Use SslStream with the same runtime, OS backend and trust store as the application. A server-side OpenSSL test does not prove the .NET client negotiates the group. Record the client result."],
     related: ["java", "nodejs", "windows-iis"],
   },
   {
@@ -118,6 +140,8 @@ export const additionalGuides = [
     platforms: ["Linux", "Windows"],
     tags: "nodejs node openssl tls ecdhcurve post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does Node.js use the system OpenSSL?", "How do I set the TLS group in Node.js?", "The host Node is new, but the container is classical. Why?"],
+    answers: ["No. Node bundles its own OpenSSL. Check node -p process.versions.openssl and the runtime that launched the service. The host OpenSSL version is not evidence for Node.", "Set ecdhCurve on tls.createSecureContext or the server options, including X25519MLKEM768 first and a classical fallback. An explicit list overrides the defaults, so omitting the hybrid group disables it.", "The container image likely bundles an older Node/OpenSSL. Check the image and rebuild it with the current Node base. The host runtime does not change the container."],
     related: ["java", "dotnet", "openssl"],
   },
   {
@@ -128,6 +152,8 @@ export const additionalGuides = [
     platforms: ["Linux", "Windows"],
     tags: "python ssl openssl tls post-quantum mlkem",
     lastVerified: "2026-12-04",
+    questions: ["Does Python use the system OpenSSL?", "How do I set the TLS 1.3 group in Python?", "The system Python is new, but the app is classical. Why?"],
+    answers: ["Python's ssl module inherits the OpenSSL build of the interpreter. A virtual environment, container or service unit can use a different interpreter. Check sys.executable and ssl.OPENSSL_VERSION.", "Python may not expose a TLS 1.3 group list directly. The linked OpenSSL and its configuration decide. A pre-TLS 1.3 cipher string does not control TLS 1.3 groups. Check the interpreter's OpenSSL build.", "The app probably runs in a venv, container or service with a different interpreter. Check the interpreter that runs the service, not the shell Python."],
     related: ["nodejs", "java", "openssl"],
   },
   {
@@ -138,6 +164,8 @@ export const additionalGuides = [
     platforms: ["Linux", "Windows"],
     tags: "go crypto tls curve preferences mlkem post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does Go 1.24+ enable hybrid TLS by default?", "How do I set CurvePreferences in Go?", "My Go service is behind a proxy. Does Go still negotiate TLS?"],
+    answers: ["Go 1.24+ offers X25519MLKEM768 by default, but explicit CurvePreferences can remove it. Check the toolchain used to build the binary and inspect the TLS config. A proxy can also terminate TLS before the Go service.", "Include the hybrid CurveID first and a classical fallback in CurvePreferences, for example tls.X25519MLKEM768, tls.X25519 and tls.CurveP256. The exact constant depends on the Go version; check the crypto/tls docs.", "Only on the hop Go terminates. If a proxy terminates the client connection, the proxy negotiates with the client and Go handles a separate backend hop. Test both hops."],
     related: ["nodejs", "java", "openssl"],
   },
   {
@@ -148,6 +176,8 @@ export const additionalGuides = [
     platforms: ["Linux", "Windows"],
     tags: "postgresql ssl ecdh curve tls post-quantum mlkem",
     lastVerified: "2026-12-04",
+    questions: ["Does ssl = on make PostgreSQL post-quantum?", "Does ssl_ecdh_curve set the TLS 1.3 group?", "How do I test the client path?"],
+    answers: ["No. ssl = on only enables TLS. The linked OpenSSL version and its configuration decide which TLS 1.3 groups are available. Check the library and test the negotiated group separately from the certificate.", "Not necessarily. PostgreSQL may not expose a TLS 1.3 group list, and ssl_ecdh_curve may not control the TLS 1.3 group set. Treat the linked OpenSSL and its effective configuration as the source of truth.", "Test with the driver, container or runtime the application uses. A server-side hybrid result does not prove the client negotiates the group. Record the client library, TLS version and cipher."],
     related: ["mysql", "openssl", "linux-openssl"],
   },
   {
@@ -158,6 +188,8 @@ export const additionalGuides = [
     platforms: ["Linux", "Windows"],
     tags: "mysql mariadb tls ciphersuites openssl post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does TLSv1.3 mean MySQL uses a hybrid group?", "Where is the MySQL TLS group configured?", "How do I test the client path?"],
+    answers: ["No. TLSv1.3 allows the protocol version; it does not prove a hybrid group was negotiated. Check the linked OpenSSL and the client result. A TLS 1.3 connection can still use a classical group.", "MySQL and MariaDB may not expose a TLS 1.3 group list directly. The linked OpenSSL and its configuration decide. Check the server and client library versions, then test from the client path.", "Test with the driver, container or runtime the application uses. The server may accept hybrid clients while the application driver bundles an older OpenSSL. Record the client library and the TLS details it reports."],
     related: ["postgresql", "openssl", "linux-openssl"],
   },
   {
@@ -168,6 +200,8 @@ export const additionalGuides = [
     platforms: ["Windows"],
     tags: "sql server tds schannel tls post-quantum windows",
     lastVerified: "2026-12-04",
+    questions: ["Does Windows support mean SQL Server uses hybrid TLS?", "How do I check the Schannel groups?", "Does a valid certificate prove a hybrid TDS session?"],
+    answers: ["No. The Windows build and Schannel policy must expose the group, the SQL Server certificate binding must be correct, and the client driver must negotiate it. Test the actual TDS client path.", "Run Get-TlsEccCurve in an elevated PowerShell session. It lists the TLS groups available to Schannel. If no hybrid group appears, the build or policy is not exposing it.", "No. The certificate proves identity and trust; the key exchange is separate. A valid certificate can still be used with a classical group. Test the client TLS details as well."],
     related: ["windows-iis", "windows-certstore", "postgresql"],
   },
   {
@@ -178,6 +212,8 @@ export const additionalGuides = [
     platforms: ["Linux", "Windows"],
     tags: "mongodb tls replica openssl post-quantum mlkem",
     lastVerified: "2026-12-04",
+    questions: ["Does client TLS cover MongoDB replica traffic?", "Where is MongoDB TLS configured?", "How do I test the MongoDB listener?"],
+    answers: ["No. Client and replica-set member connections can use different TLS settings or library builds. A hybrid client result does not prove the member-to-member path. Check each member and test both paths.", "In mongod.conf, inspect net.tls.mode, net.tls.certificateKeyFile, net.tls.CAFile and allowConnectionsWithoutCertificates. Check the linked OpenSSL with ldd on mongod. A valid certificate does not prove a hybrid group.", "Use openssl s_client against the mongod listener with -groups X25519MLKEM768, and use the application driver for the client path. Add the host to quantum/quantumcert where reachable."],
     related: ["postgresql", "redis", "openssl"],
   },
   {
@@ -188,6 +224,8 @@ export const additionalGuides = [
     platforms: ["Linux", "Windows"],
     tags: "redis tls ciphers openssl post-quantum mlkem",
     lastVerified: "2026-12-04",
+    questions: ["Does enabling TLS on Redis mean it uses a hybrid group?", "Where is the Redis TLS group configured?", "How do I test the Redis client path?"],
+    answers: ["No. tls-port enables TLS, and tls-protocols can allow TLS 1.3, but neither proves a hybrid group. The linked OpenSSL and its configuration decide. Check the server build and test the client path.", "Redis may not expose a TLS 1.3 group list directly. Check tls-protocols, tls-ciphersuites and the linked OpenSSL. The build and library configuration are the source of truth.", "Use the Redis client library the application uses and record the TLS details. A listener test with openssl does not prove the client negotiates the group. Replica and Sentinel paths may differ."],
     related: ["mongodb", "postgresql", "openssl"],
   },
   {
@@ -198,6 +236,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "opensearch elasticsearch transport tls jvm post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does the HTTP TLS layer cover inter-node transport?", "How do I check both OpenSearch TLS layers?", "Does the JVM version matter?"],
+    answers: ["No. The REST/HTTP layer and the transport layer can use different TLS settings. A healthy cluster or a green 9200 result does not prove the 9300 transport path.", "Test the HTTP port and the transport port separately with openssl s_client. Inspect plugins.security.ssl.http.* and plugins.security.ssl.transport.* in opensearch.yml. Record both results.", "Yes. The JVM version, security policy and truststore affect the transport layer. Check the JVM that runs the node, not only the shell java."],
     related: ["mongodb", "java", "openssl"],
   },
   {
@@ -208,6 +248,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "postfix smtp tls mx openssl post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does submission TLS cover the MX path?", "How do I test an MX host?", "Does changing the certificate set the key exchange?"],
+    answers: ["No. SMTP TLS is hop-by-hop. Your submission listener, your outbound relay and the recipient MX are separate connections. A hybrid submission result does not prove the rest of the path.", "Run openssl s_client -starttls smtp -connect mx.example.com:25 with -groups X25519MLKEM768. Test each hop you care about and record the hostname, agent and date. A recipient may not offer the group.", "No. The certificate is separate from the key exchange. Replacing the certificate does not enable a hybrid group; the linked OpenSSL and Postfix configuration decide that."],
     related: ["exchange", "openssl", "certificates"],
   },
   {
@@ -218,6 +260,8 @@ export const additionalGuides = [
     platforms: ["Windows"],
     tags: "exchange smtp tls schannel connectors post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Do receive connector settings set the TLS group?", "Does a valid Exchange certificate prove hybrid TLS?", "How do I test client access?"],
+    answers: ["Not directly. Exchange uses Schannel for TLS, and the connector can require TLS without offering the hybrid group. Check the Windows build, Schannel policy and the connector settings together.", "No. The certificate proves identity and trust; the key exchange is separate. A valid certificate can still be used with a classical group. Test the client and connector TLS details.", "Test the actual Outlook or client path, and use openssl s_client against the SMTP/HTTPS endpoint where the protocol allows. A server-side policy result does not prove every client negotiates the group."],
     related: ["postfix", "windows-iis", "windows-certstore"],
   },
   {
@@ -228,6 +272,8 @@ export const additionalGuides = [
     platforms: ["Windows", "Linux"],
     tags: "active directory ldap ldaps tls schannel post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does LDAPS TLS cover channel binding?", "How do I test the LDAPS endpoint?", "Does a valid DC certificate prove hybrid LDAPS?"],
+    answers: ["No. Channel binding is a separate control. LDAPS can use a hybrid group while channel binding is unset or failing. Test the TLS path and the directory client configuration separately.", "Use openssl s_client -connect dc.example.com:636 -groups X25519MLKEM768, then test the LDAP client library and trust store the application uses. Add the DC to quantum/quantumcert where reachable.", "No. The certificate proves identity and trust; the key exchange is separate. A valid certificate can still be used with a classical group. Test the negotiated group."],
     related: ["keycloak", "windows-certstore", "openssl"],
   },
   {
@@ -238,6 +284,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "keycloak jvm tls realm https post-quantum mlkem",
     lastVerified: "2026-12-04",
+    questions: ["Does the public Keycloak endpoint prove the backend is hybrid?", "Where is Keycloak TLS configured?", "How do I test the public and backend hops?"],
+    answers: ["No. A reverse proxy may terminate TLS at the public hostname and open a separate connection to Keycloak. Test the proxy-to-Keycloak hop separately if it uses HTTPS.", "Check Keycloak's HTTPS/keystore/truststore settings, the JVM and any reverse proxy. The proxy may be the effective endpoint for clients. Test the hop that terminates TLS.", "Test the public hostname from an external agent and the backend hostname/port from inside the network. Use quantum/quantumcert for each and record which agent measured which hop."],
     related: ["java", "ad-ldap", "openssl"],
   },
   {
@@ -248,6 +296,8 @@ export const additionalGuides = [
     platforms: ["Linux", "Windows", "macOS"],
     tags: "openssh ssh kex sntrup761x25519 post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does the product's quantum endpoint test SSH?", "How do I check the OpenSSH key exchange?", "Is the SSH key exchange the same as the host-key signature?"],
+    answers: ["No. The quantum endpoint tests TLS. OpenSSH uses SSH key exchange, not TLS. Use ssh -Q kex, sshd -T and ssh -vv to inspect the SSH path.", "Run ssh -Q kex on the client and server, sshd -T | grep -i kex, and ssh -vv to see the negotiated KEX. Record both versions and the selected algorithm.", "No. KEX protects the session key; the host key proves the server identity. Check HostKeyAlgorithms and PubkeyAcceptedAlgorithms separately from KexAlgorithms."],
     related: ["linux-openssl", "openssl", "certificates"],
   },
   {
@@ -258,6 +308,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "wireguard noise vpn post-quantum boundary",
     lastVerified: "2026-12-04",
+    questions: ["Does a TLS quantum check cover a WireGuard tunnel?", "How do I check the WireGuard tunnel state?", "Can I enable a hybrid TLS group in WireGuard?"],
+    answers: ["No. WireGuard uses Noise, not TLS. A TLS check of an HTTPS management page does not test the tunnel. State the boundary explicitly in the report.", "Use wg show and wg showconf to record the interface, peers, allowed IPs and latest handshake. This is operational state, not a TLS readiness result.", "No. There is no TLS group setting in WireGuard. PQ protection for the tunnel is a separate protocol/product decision, not a TLS configuration change."],
     related: ["openvpn", "ipsec", "openssh"],
   },
   {
@@ -268,6 +320,8 @@ export const additionalGuides = [
     platforms: ["Linux", "Windows"],
     tags: "openvpn tls control channel openssl post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does a hybrid TLS control channel protect the tunnel data?", "Why does OpenVPN work on one client but not another?", "How do I test the OpenVPN TLS path?"],
+    answers: ["No. OpenVPN uses TLS for the control channel and a separate data channel for payload. A hybrid control channel does not automatically change the data-channel cipher. Test and document both.", "Client installers can bundle different OpenSSL versions. A server that accepts hybrid clients can still negotiate a classical group with an old client. Test the client build users actually install.", "Run the client with --verb 4 and inspect the control-channel handshake. Check the server's tls-version-min and TLS settings. A server-side configuration review is not a client result."],
     related: ["wireguard", "ipsec", "openssl"],
   },
   {
@@ -278,6 +332,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "ipsec strongswan ikev2 esp post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does a TLS quantum check cover an IPsec tunnel?", "How do I see the IKE and ESP proposals?", "Does certificate authentication mean the tunnel is post-quantum?"],
+    answers: ["No. IPsec uses IKE and ESP, not TLS. A hybrid HTTPS check does not test the tunnel. Use ipsec statusall or swanctl --list-sas and treat IPsec as a separate protocol.", "Run ipsec statusall or swanctl --list-conns and inspect the ike and esp proposals. IKE and ESP are separate phases; a strong IKE proposal does not prove the ESP proposal.", "No. Certificate authentication is separate from the key-exchange proposal. A valid certificate can be used with a classical IKE/ESP proposal. Check both."],
     related: ["wireguard", "openvpn", "openssl"],
   },
   {
@@ -288,6 +344,8 @@ export const additionalGuides = [
     platforms: ["All agents"],
     tags: "dns dot doh tls resolver certificate post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does a DoT or DoH endpoint cover plain DNS?", "How do I test a DoT endpoint?", "Does a server-side DoT test prove my client uses it?"],
+    answers: ["No. Plain DNS, DoT and DoH are separate paths. A server can offer DoT while a client resolver still uses plain DNS. Check the resolver the application actually uses.", "Use openssl s_client -connect dns.example.com:853 with -groups X25519MLKEM768. For DoH, test the HTTPS endpoint. Record the resolver and the agent.", "No. The client may use the OS resolver, a browser resolver, a container resolver or plain DNS. Test the client path, not only the server endpoint."],
     related: ["cloudflare", "certificates", "openssl"],
   },
   {
@@ -298,6 +356,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "mqtt broker tls client certificate post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does port 8883 mean the MQTT listener uses TLS?", "Why do devices fail after a broker upgrade?", "Does a broker TLS test prove the device fleet is hybrid?"],
+    answers: ["Usually 8883 is the TLS listener, but the port number is not proof. Check the broker listener configuration and certificate. A broker can expose TLS and plaintext listeners on different ports.", "Devices may pin a CA, use a custom trust store or bundle an older MQTT/TLS library. The broker can be hybrid while an old device stays classical. Test a representative device build.", "No. The broker listener and each device client are separate. A broker test does not prove the fleet, the firmware or the device trust store."],
     related: ["openssl", "certificates", "docker"],
   },
   {
@@ -308,6 +368,8 @@ export const additionalGuides = [
     platforms: ["Kubernetes"],
     tags: "kubernetes ingress tls cert-manager upstream post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does ingress TLS cover service-to-service traffic?", "Does cert-manager enable hybrid groups?", "How do I test the ingress and upstream separately?"],
+    answers: ["No. The ingress controller terminates the client connection; the upstream Service may use plain HTTP, TLS or mTLS. Test the upstream path separately from a pod or an agent inside the cluster.", "No. cert-manager issues and renews certificates. It does not set the TLS key-exchange group. The ingress controller's linked library and TLS configuration decide the offered groups.", "Test the ingress hostname from an external agent and the upstream Service DNS name from a pod. Use openssl s_client with -groups X25519MLKEM768 for each. Add the ingress host to quantum and quantumcert where reachable."],
     related: ["envoy", "nginx", "docker"],
   },
   {
@@ -318,6 +380,8 @@ export const additionalGuides = [
     platforms: ["Linux", "Docker"],
     tags: "docker daemon registry tls container openssl post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does upgrading the host OpenSSL upgrade my containers?", "How do I check the Docker daemon TLS?", "Is registry TLS the same as application TLS?"],
+    answers: ["No. A container usually bundles its own OpenSSL or Go TLS stack. The host library can be newer than the image. Run openssl version and ldd inside the container, then rebuild the image with a current base if needed.", "Use docker version and docker info, and inspect /etc/docker/daemon.json for tls, tlscacert, tlscert and tlskey. The daemon uses Go's TLS stack, not the host OpenSSL. The host openssl version is not evidence for the daemon.", "No. The registry endpoint, the daemon API and the application listener are separate TLS surfaces. Test each endpoint that clients actually use, including any registry proxy or mirror."],
     related: ["kubernetes-ingress", "linux-openssl", "openssl"],
   },
   {
@@ -328,6 +392,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "gitlab tls registry external url post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does the main GitLab TLS certificate cover the container registry?", "How do I test GitLab and the registry?", "The proxy is hybrid but GitLab is not. What does that mean?"],
+    answers: ["No. GitLab and the registry can use different hostnames, certificates and TLS configurations. A green main URL does not prove the registry. Test both endpoints.", "Use openssl s_client against the GitLab hostname and the registry hostname separately. Add both to quantum/quantumcert and record which proxy/backend hop you tested.", "The public proxy terminates TLS; the proxy-to-GitLab backend is a separate hop. Test the backend if it uses HTTPS. A public result does not prove the backend."],
     related: ["docker", "kubernetes-ingress", "certificates"],
   },
   {
@@ -338,6 +404,8 @@ export const additionalGuides = [
     platforms: ["GitHub"],
     tags: "github actions runner oidc tls egress post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Do GitHub-hosted runners use my TLS configuration?", "What should I test in GitHub Actions?", "Does the GitHub OIDC endpoint belong to my scope?"],
+    answers: ["No. GitHub-hosted runners and GitHub OIDC endpoints are managed by GitHub. You control a self-hosted runner, its egress proxy and the services your jobs call.", "Test the services your jobs call and the self-hosted runner egress. Use openssl s_client from an agent in the runner network and record the service, agent and date.", "It is an external dependency. You can record its behaviour, but you cannot configure its TLS. Test the services you own and state the boundary."],
     related: ["gitlab", "docker", "openssl"],
   },
   {
@@ -348,6 +416,8 @@ export const additionalGuides = [
     platforms: ["Android", "iOS"],
     tags: "android ios mobile client tls trust post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does a server test prove my mobile app can negotiate hybrid TLS?", "How do I test Android and iOS clients?", "Does the trust store matter?"],
+    answers: ["No. The server can negotiate the group while an old app, OS or embedded library cannot. Test the app build and device users actually run, not only a desktop openssl client.", "Record the OS and app version, then use the app's diagnostics, a controlled proxy or a test build that reports the negotiated TLS group. A desktop result is not a mobile result.", "Yes. Pinning, a custom trust store or a missing chain can fail before the group matters. Test the app's trust path and the server certificate separately."],
     related: ["windows-certstore", "macos", "certificates"],
   },
   {
@@ -358,6 +428,8 @@ export const additionalGuides = [
     platforms: ["Cloud"],
     tags: "s3 object storage tls data at rest post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does a TLS check cover data-at-rest encryption?", "How do I test a custom object-storage endpoint?", "Does a CLI test prove the application SDK uses the same TLS?"],
+    answers: ["No. TLS protects the connection; bucket encryption and KMS are separate controls. A green TLS result does not prove the data at rest is protected or post-quantum ready.", "Test the exact hostname the SDK uses, including custom, dual-stack or private endpoints. Use openssl s_client with -groups X25519MLKEM768 and record the endpoint and region.", "No. The SDK and runtime can use a different TLS stack from the CLI. Test the application path and record the SDK version."],
     related: ["aws", "azure", "certificates"],
   },
   {
@@ -368,6 +440,8 @@ export const additionalGuides = [
     platforms: ["Linux"],
     tags: "kafka broker listener tls client post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does client listener TLS cover inter-broker traffic?", "Where is Kafka TLS configured?", "How do I test a Kafka TLS listener?"],
+    answers: ["No. Kafka can expose separate client, inter-broker and controller listeners. A hybrid client listener does not prove replication or controller traffic. Check each listener's TLS settings and test each path.", "In server.properties, inspect listeners, advertised.listeners, listener.security.protocol.map and the ssl.* settings. Client truststores and keystores are separate from the broker's. Check the effective listener config.", "Use openssl s_client against the broker listener with -groups X25519MLKEM768, then run a client with the same truststore. A listener test does not prove the client path."],
     related: ["opensearch", "java", "openssl"],
   },
   {
@@ -378,6 +452,8 @@ export const additionalGuides = [
     platforms: ["Kubernetes"],
     tags: "service mesh mtls control plane data plane post-quantum",
     lastVerified: "2026-12-04",
+    questions: ["Does ingress TLS cover service-to-service mTLS?", "Does an mTLS badge prove a hybrid group?", "How do I test the data plane?"],
+    answers: ["No. The ingress terminates the client connection; workload-to-workload traffic is a separate data-plane path. A green ingress result does not prove sidecar mTLS.", "No. The badge shows the mTLS mode, not the negotiated key-exchange group. Inspect the TLS details or use a mesh diagnostic/test workload.", "Use the mesh diagnostic or a test workload to inspect the negotiated TLS between services. Add the ingress host to quantum/quantumcert; the data plane needs its own evidence."],
     related: ["kubernetes-ingress", "envoy", "openssl"],
   },
   {
@@ -388,6 +464,8 @@ export const additionalGuides = [
     platforms: ["All agents"],
     tags: "code signing signature mldsa slhdsa trust store",
     lastVerified: "2026-12-04",
+    questions: ["Does a TLS check prove an artifact signature is post-quantum?", "What algorithm is used for post-quantum code signing?", "How do I verify an artifact signature?"],
+    answers: ["No. TLS protects a connection; code signing signs an artifact. A green TLS result says nothing about the installer, package or container image signature. Verify the artifact separately.", "The target is a post-quantum signature such as ML-DSA or SLH-DSA, not a TLS group. Public WebPKI code-signing certificate availability is a separate question. Plan the signing migration separately.", "Use the signing tool, for example openssl dgst -verify, cosign verify or signtool verify. Record the signer, algorithm, artifact hash and result."],
     related: ["certificates", "openssl", "evidence"],
   },
   {
@@ -398,6 +476,8 @@ export const additionalGuides = [
     platforms: ["All agents"],
     tags: "evidence migration record report audit quantumcert",
     lastVerified: "2026-12-04",
+    questions: ["What should a migration record contain?", "Does a green certificate prove the key exchange is post-quantum?", "How do I keep the evidence current?"],
+    answers: ["Record the target, agent, date, result and scope. Add the endpoint, certificate property and exclusions. A result without the agent and scope is not reproducible.", "No. The certificate signature and the key exchange are separate. A valid certificate can be used with a classical group. Record both properties separately.", "Add the key services to a Connect and review the weekly report. Re-run after changes and keep the agent and date with each result."],
     related: ["certificates", "openssl", "cloudflare"],
   },
   {
