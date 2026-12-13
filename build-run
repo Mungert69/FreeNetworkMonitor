@@ -5,10 +5,13 @@ git pull
 npm i 
 export VITE_AGENT_DOTNET_SDK_VERSION=`dotnet --version 2>/dev/null || echo unknown`
 npm run build
+CONTENT_DIR="${CONTENT_DIR:-../NetworkMonitorContent}"
+export CONTENT_DIR
+
 mkdir -p ./out/images
 mkdir -p ./out/blogpics
-cp -r ../FreeNetworkMonitorBlog/public/images ./out/
-cp -r ../FreeNetworkMonitorBlog/public/blogpics ./out/
+cp -r "$CONTENT_DIR/content/media/blog/images" ./out/
+cp -r "$CONTENT_DIR/content/media/blog/blogpics" ./out/
 docker buildx inspect multiarch-builder >/dev/null 2>&1 || docker buildx create --name multiarch-builder --use
 docker buildx use multiarch-builder
 docker buildx inspect --bootstrap
