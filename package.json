@@ -75,7 +75,9 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "generate:sitemap": "node scripts/generate-sitemap.mjs",
-    "check:docs": "node scripts/check-docs.mjs"
+    "check:docs": "node scripts/check-docs.mjs",
+    "sync:faq-search": "node scripts/sync-faq-to-search.mjs --write",
+    "check:faq-search": "node scripts/sync-faq-to-search.mjs --check"
   },
   "browserslist": {
     "production": [
