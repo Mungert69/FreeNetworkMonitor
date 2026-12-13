@@ -119,6 +119,15 @@ export const guides = [
     tags: "llm ai turbo hug free test history voice audio memory stop cancel quota model",
   },
   {
+    slug: "byok",
+    group: "assist",
+    title: "Use your own AI provider (BYOK)",
+    summary:
+      "Connect a signed-in chat session to your own OpenAI-compatible provider, with encrypted key storage and per-session model controls.",
+    platforms: ["Website"],
+    tags: "byok bring your own key openai anthropic claude openrouter novita groq deepseek mistral together xai grok gemini model api key reasoning temperature top p",
+  },
+  {
     slug: "diagnostics",
     group: "assist",
     title: "Run diagnostic checks",
@@ -358,7 +367,7 @@ const coreFaqItems = [
     group: "assist",
     question: "Which plan, host allowance and token limits apply?",
     answer:
-      "The Subscription page shows the current plan allowances, prices and features. Available tools also depend on your agent and installed dependencies. We keep plan figures there so they stay current.",
+      "The Subscription page shows the current plan allowances, prices and features. Available tools also depend on your agent and installed dependencies. We keep plan figures there so they stay current. BYOK is a separate provider option for signed-in users on an enabled deployment; it does not change your plan allowances.",
     href: "/subscription/",
     linkLabel: "Compare current plans",
   },

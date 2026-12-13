@@ -708,7 +708,7 @@ export const extraFaqItems = [
     question:
       "Why are different models available on different days or accounts?",
     answer:
-      "Model routes are configured by the service and follow account allowances and provider availability. Hosted and local/TestLLM routes can have different context and tool behaviour. Use the current selector and Subscription page rather than treating an example model name as a permanent promise.",
+      "Model routes are configured by the service and follow account allowances and provider availability. Hosted and local/TestLLM routes can have different context and tool behaviour. A BYOK-enabled account can also add its own provider route. Use the current selector and Subscription page rather than treating an example model name as a permanent promise.",
     guide: "assistant",
   },
   {
@@ -716,7 +716,7 @@ export const extraFaqItems = [
     group: "assist",
     question: "What are tokens and why can a long chat reach a limit?",
     answer:
-      "Tokens are the units models use to process text and other supplied context. Your plan has usage and context allowances; lengthy histories and diagnostic output can consume them. Keep a request focused and use a new conversation when appropriate. Check current allowances on Subscription instead of relying on copied figures.",
+      "Tokens are the units models use to process text and other supplied context. Your plan has usage and context allowances; lengthy histories and diagnostic output can consume them. Keep a request focused and use a new conversation when appropriate. A BYOK session uses your provider account instead of the platform Turbo token allowance. Check current allowances on Subscription.",
     guide: "assistant",
   },
   {
@@ -1118,7 +1118,7 @@ export const extraFaqItems = [
     group: "manage",
     question: "Should I paste credentials or encryption keys into chat?",
     answer:
-      "Prefer a dedicated credential field when one exists, such as a host’s Password / Key. Some tool workflows may ask for required authentication details. Review the privacy policy first and provide only what the task needs; interactions are logged and chosen providers may process supplied information.",
+      "Prefer a dedicated credential field when one exists, such as a host’s Password / Key or the BYOK AI Provider key field. Some tool workflows may ask for required authentication details. Review the privacy policy first and provide only what the task needs; interactions are logged and chosen providers may process supplied information.",
     guide: "account",
   },
   {
@@ -1369,5 +1369,78 @@ export const extraFaqItems = [
     question: "How do I add a post-quantum check to my monitoring?",
     answer:
       "Choose an agent that can reach the service, add the host on the quantum endpoint for key exchange and quantumcert for the certificate, keep https for trust and expiry, then confirm the first result. Record the agent and date. A recurring check is better than a one-off scan for evidence.",
+  },
+  {
+    id: "byok-what",
+    group: "assist",
+    question: "What is BYOK and who can use it?",
+    answer:
+      "BYOK lets a signed-in user run assistant chats through their own OpenAI-compatible provider instead of the platform model. The deployment must enable it, and the provider must be on the supported list. It is not available to anonymous chat, and it does not change your plan or agent permissions.",
+    guide: "byok",
+    linkLabel: "Read the BYOK guide",
+  },
+  {
+    id: "byok-providers",
+    group: "assist",
+    question: "Which providers does BYOK support?",
+    answer:
+      "The current catalogue includes OpenAI, Anthropic Claude, OpenRouter, Novita AI, Groq, DeepSeek, Mistral, Together AI, xAI and Google Gemini. All are remote OpenAI-compatible endpoints and require an API key. The endpoint is fixed by the catalogue; arbitrary base URLs and unlisted providers are rejected.",
+    guide: "byok",
+  },
+  {
+    id: "byok-setup",
+    group: "assist",
+    question: "How do I set up BYOK?",
+    answer:
+      "Open Profile, find AI Provider (Bring Your Own Key), choose a provider and model, enter the API key, optionally set reasoning effort, temperature, Top P and response tokens, then Test and Save. Select the BYOK runner in the chat runner selector after the config is validated.",
+    guide: "byok",
+  },
+  {
+    id: "byok-key",
+    group: "assist",
+    question: "Is my BYOK API key stored safely?",
+    answer:
+      "The key is encrypted before it is stored and is never returned to the browser; the form shows only the last four characters. The LLM worker decrypts it only when creating the session runner, and cached session objects do not retain the plaintext key. You can replace or delete the saved key from the same section.",
+    guide: "byok",
+  },
+  {
+    id: "byok-models",
+    group: "assist",
+    question: "Can I choose a different model or provider settings?",
+    answer:
+      "Yes, you can enter another model name that the selected provider accepts. Reasoning effort, temperature and Top P are per-session settings, but provider support varies; Anthropic does not expose those controls in the current catalogue. Leave a control blank to use the provider default.",
+    guide: "byok",
+  },
+  {
+    id: "byok-tokens",
+    group: "assist",
+    question: "Does BYOK use my plan’s assistant tokens?",
+    answer:
+      "A BYOK session runs on your provider account, not the platform’s Turbo token allowance. Your provider may charge you directly. Plan, agent and permission limits still apply, and a BYOK config does not unlock tools that your account or agent cannot use.",
+    guide: "byok",
+  },
+  {
+    id: "byok-tools",
+    group: "assist",
+    question: "Does BYOK support tool and function calling?",
+    answer:
+      "It supports function calling where the selected provider and model do. The assistant can still request supported host, diagnostic, quantum or automation tools, but the agent, account and plan decide whether a tool can actually run. A model that describes a command is not proof that it executed it.",
+    guide: "byok",
+  },
+  {
+    id: "byok-custom",
+    group: "assist",
+    question: "Can I use a custom endpoint or a local model with BYOK?",
+    answer:
+      "Not through BYOK. Only the allow-listed OpenAI-compatible providers and their catalogue endpoints are accepted. Local or custom model servers use a different deployment path; they are not part of the BYOK provider list. A custom URL will be rejected by the backend and the LLM worker.",
+    guide: "byok",
+  },
+  {
+    id: "byok-delete",
+    group: "assist",
+    question: "How do I replace or remove my BYOK key?",
+    answer:
+      "Open the same AI Provider section in your profile. Enter a new key to replace the saved one, or use Delete to remove the configuration. If a key expires or is rejected, create a new key with the provider, test it and save it before starting another BYOK chat.",
+    guide: "byok",
   },
 ];

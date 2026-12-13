@@ -4,7 +4,7 @@ Open the assistant from the website or supported app. Choose an available model 
 
 For example: “Using my home agent, add a DNS monitor for example.com. Show me the available endpoints first.” For a sensor, include its format and metric; see [Bluetooth setup](/docs/sensors/).
 
-Available models, experts, token allowances and commands depend on your [plan](/subscription/), service configuration and [agent capabilities](/docs/platforms/). The model selector can offer hosted models and a local/TestLLM route. A model name is not a guarantee that every tool is available.
+Available models, experts, token allowances and commands depend on your [plan](/subscription/), service configuration and [agent capabilities](/docs/platforms/). The model selector can offer hosted models, a local/TestLLM route and, for signed-in users on an enabled deployment, your own provider through [BYOK](/docs/byok/). A model name is not a guarantee that every tool is available.
 
 ## Meet the experts
 
@@ -44,4 +44,4 @@ Give the assistant the target, selected agent, intended outcome and relevant con
 
 Assistant interactions are logged under the service policy, and model providers may process supplied information. Avoid putting secrets into conversation text. Read [account and privacy guidance](/docs/account/).
 
-Next: [diagnostics](/docs/diagnostics/), [quantum checks](/docs/quantum/), [custom workflows](/docs/automation/) or [camera snapshots](/docs/cameras/).
+Next: [BYOK](/docs/byok/), [diagnostics](/docs/diagnostics/), [quantum checks](/docs/quantum/), [custom workflows](/docs/automation/) or [camera snapshots](/docs/cameras/).

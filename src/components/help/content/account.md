@@ -4,6 +4,10 @@ Sign in and open your profile to manage email, notification preferences, registe
 
 Passkey controls let you register, list and remove passkeys where available. Keep access to your chosen authentication method when removing a credential.
 
+## Your AI provider (BYOK)
+
+Signed-in users on a BYOK-enabled deployment can connect their own OpenAI-compatible provider for assistant chats. The key is encrypted, never returned to the browser and shown only by its last four characters. Open **Profile → AI Provider (Bring Your Own Key)** to choose a provider, model, key and per-session controls. See [use your own AI provider](/docs/byok/) for the supported providers and limits.
+
 ## Plans and allowances
 
 Use [Subscription](/subscription/) for current prices, host limits, token/context allowances, retention and enabled features. Model availability, diagnostics and agent capabilities can impose additional limits. Plan figures belong on that maintained page rather than being repeated across setup guides.
