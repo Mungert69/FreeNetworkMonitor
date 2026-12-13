@@ -24,6 +24,7 @@ import path from "node:path";
 
 const args = new Set(process.argv.slice(2));
 const writeMode = args.has("--write");
+const requireTarget = args.has("--require-target") || args.has("--strict");
 const checkMode = args.has("--check") || !writeMode;
 
 const sourcePath = path.resolve(
@@ -91,6 +92,18 @@ async function main() {
       process.exitCode = 2;
       return;
     }
+  }
+
+  if (!targetExists && checkMode) {
+    if (requireTarget) {
+      console.error(
+        `FAQ target ${targetPath} is missing and --require-target was set.`,
+      );
+      process.exitCode = 2;
+      return;
+    }
+    console.log(`FAQ target ${targetPath} is not present; skipping drift check.`);
+    return;
   }
 
   const sourceHash = digest(source);
