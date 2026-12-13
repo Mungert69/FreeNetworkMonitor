@@ -255,6 +255,48 @@ const coreGuides = [
       "Run openssl s_client with -groups X25519MLKEM768 against the Traefik entry point and look for the negotiated group. For recurring evidence, add the host on quantum and quantumcert from an agent that can reach the entry point.",
     ],
   },
+  {
+    slug: "provider-test",
+    group: "network",
+    title: "How to test whether your network provider is quantum safe",
+    summary:
+      "A provider's marketing page is not evidence. Test the hops you can reach, separate key exchange from certificates, and record what you cannot test.",
+    platforms: ["Website", "All agents"],
+    tags: "provider quantum safe test isp network hop tls key exchange certificate evidence",
+    lastVerified: "2026-12-13",
+    related: ["tls-pqc-layers", "evidence", "openssl"],
+    questions: [
+      "Can I test my provider's whole network from outside?",
+      "Does a hybrid public TLS result prove the provider is quantum safe?",
+      "How do I test mail, DNS or a VPN?",
+    ],
+    answers: [
+      "No. You can test the hops you can reach, such as a public website, mail submission or VPN endpoint. You cannot see the provider's internal backbone, private peering or data-at-rest controls. Ask the provider for evidence for the parts you cannot test, and state the boundary in your report.",
+      "No. It proves that one service on one hop negotiated a hybrid group with your client at that time. It does not prove the provider's internal links, other services or certificates are post-quantum. Test key exchange and certificate properties separately, and repeat from more than one location where it matters.",
+      "Use the protocol's own check. For SMTP with STARTTLS, use openssl s_client -starttls smtp. For DNS, test the resolver answer and, where supported, DNS-over-TLS. WireGuard and IPsec are not TLS; use their own tools and do not treat a TLS result as evidence for them.",
+    ],
+  },
+  {
+    slug: "segmentation",
+    group: "network",
+    title: "Quantum firewall and network segmentation: what to check",
+    summary:
+      "Segmentation limits where a compromised key or host can reach. Test the TLS terminator, the internal hop and the management path separately.",
+    platforms: ["All agents"],
+    tags: "quantum firewall segmentation network internal hop tls management vlan zero trust",
+    lastVerified: "2026-12-13",
+    related: ["tls-pqc-layers", "wireguard", "ipsec"],
+    questions: [
+      "Does a post-quantum edge prove the internal network is segmented?",
+      "What should I test first?",
+      "Can the assistant audit my firewall rules?",
+    ],
+    answers: [
+      "No. The edge and the internal hop are separate connections and separate policy decisions. A hybrid TLS result at the edge says nothing about which internal hosts can reach each other, which management path is exposed, or whether a compromised host can move laterally. Test each segment from an agent inside it.",
+      "Start with the TLS terminator, then the internal service hop, then the management plane and the default route or egress path. Use an agent in each segment. Record the target, source network, port and result; a check from the wrong segment answers a different question.",
+      "No. It can run checks from agents and authorised Nmap scans, which show reachability and exposed services. It does not read firewall rule sets or prove policy intent. Use the firewall's own audit and configuration tools for rule-level assurance.",
+    ],
+  },
 ];
 
 export const libraryGuides = [...coreGuides, ...additionalGuides];

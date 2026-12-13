@@ -2,10 +2,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { guides, faqItems } from "../src/components/help/catalog.mjs";
+import { articles } from "../src/components/articles/catalog.mjs";
 import { canonicalPublicPath } from "../src/site-pages.mjs";
 const site = (
   process.env.PUBLIC_SITE_URL || "https://readyforquantum.com"
 ).replace(/\/$/, "");
+const articlePaths = new Set(articles.map(({ path }) => path));
 const sitemap = await readFile("dist/sitemap.xml", "utf8");
 const checkedPaths = [
   "/",
@@ -14,7 +16,7 @@ const checkedPaths = [
   "/docs",
   "/download",
   "/faq",
-  "/ai-network-monitoring",
+  ...articles.map(({ path }) => path),
   ...guides.map((g) => `/docs/${g.slug}`),
 ];
 for (const path of checkedPaths) {
@@ -40,13 +42,13 @@ for (const path of checkedPaths) {
   const breadcrumb = data["@graph"].find((node) => node["@type"] === "BreadcrumbList");
   assert.ok(pageNode, `${path} has a page node`);
   assert.equal(pageNode.url, expectedUrl);
-  if (path.startsWith("/docs/") || path === "/ai-network-monitoring") {
+  if (path.startsWith("/docs/") || articlePaths.has(path)) {
     assert.equal(pageNode["@type"], "TechArticle");
     assert.ok(html.includes("<article>"));
     assert.equal(breadcrumb.itemListElement.length, 3);
   }
-  if (path === "/ai-network-monitoring")
-    assert.ok(html.includes("Quick answer"), "pillar has a direct answer");
+  if (articlePaths.has(path))
+    assert.ok(html.includes("Quick answer"), `${path} has a direct answer`);
   if (path === "/faq")
     assert.equal(pageNode.mainEntity.length, faqItems.length);
 }

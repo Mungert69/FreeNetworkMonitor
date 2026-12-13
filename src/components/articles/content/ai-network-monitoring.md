@@ -72,6 +72,12 @@ Start with what users notice, then add the dependencies behind it:
 
 Use more than one location when the answer depends on where the check runs. A local agent and a remote agent can see different failures. See [choose an agent](/docs/platforms/) and [choose a monitoring check](/docs/endpoints/).
 
+## Explore the cluster
+
+- [How to compare AI network monitoring tools](/ai-network-monitoring-tools/) — collection, agent placement, evidence, alerting and AI behaviour.
+- [AI server monitoring](/ai-server-monitoring/) — what to collect for one server and what AI adds.
+- [AI infrastructure monitoring](/ai-infrastructure-monitoring/) — shared dependencies, edge and origin, and the limits of the view.
+
 ## How to verify an AI monitoring claim
 
 Ask for four things before accepting a claim:
@@ -181,6 +187,9 @@ Start with the service users notice: reachability, latency, DNS and the protocol
 
 ## Related reading
 
+- [AI network monitoring tools](/ai-network-monitoring-tools/)
+- [AI server monitoring](/ai-server-monitoring/)
+- [AI infrastructure monitoring](/ai-infrastructure-monitoring/)
 - [Monitoring features](/features/)
 - [Use the AI assistant](/docs/assistant/)
 - [Set up alerts](/docs/alerts/)

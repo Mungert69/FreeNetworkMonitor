@@ -2,9 +2,11 @@ import { chmod, readFile, writeFile } from "node:fs/promises";
 import { publicPaths, canonicalPublicPath } from "../src/site-pages.mjs";
 import { guides } from "../src/components/help/catalog.mjs";
 import { libraryGuides, libraryPath } from "../src/components/library/catalog.mjs";
+import { articles } from "../src/components/articles/catalog.mjs";
 
 const paths = [
   ...Object.values(publicPaths).filter(path => path !== "/"),
+  ...articles.map(({ path }) => path),
   ...guides.map(({ slug }) => `/docs/${slug}`),
   ...libraryGuides.map(({ slug }) => libraryPath(slug)),
 ];

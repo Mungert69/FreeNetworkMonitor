@@ -47,6 +47,7 @@ export async function generateSitemap({ root = process.cwd(), site = process.env
   const staticPages = await collectStaticPages(path.join(root, "public"));
   const paths = [
     ...Object.values(publicPaths),
+    ...articles.map(({ path }) => path),
     ...guides.map(({ slug }) => `${publicPaths.guides}/${slug}`),
     ...libraryGuides.map(({ slug }) => libraryPath(slug)),
     ...staticPages,

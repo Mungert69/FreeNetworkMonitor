@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import { publicPaths } from "./site-pages.mjs";
+import { articles } from "./components/articles/catalog.mjs";
 import { LoadingCircle } from "./loading-circle";
 import RouteChangeTracker from './route-change-tracker';
 //import ReactGA4 from 'react-ga4';
@@ -184,7 +185,13 @@ const App = () => {
           <Route path={publicPaths.library} element={<Suspense fallback={renderLoader()}><Library /></Suspense>} />
           <Route path={publicPaths.libraryQuantum} element={<Suspense fallback={renderLoader()}><Library quantumOnly /></Suspense>} />
           <Route path={`${publicPaths.libraryQuantum}/:slug`} element={<Suspense fallback={renderLoader()}><LibraryGuide /></Suspense>} />
-          <Route path={publicPaths.aiNetworkMonitoring} element={<Suspense fallback={renderLoader()}><Article slug="ai-network-monitoring" /></Suspense>} />
+          {articles.map((article) => (
+            <Route
+              key={article.path}
+              path={article.path}
+              element={<Suspense fallback={renderLoader()}><Article slug={article.slug} /></Suspense>}
+            />
+          ))}
           <Route exact path={publicPaths.home} element={
             <Suspense fallback={renderLoader()}>
               <ProductDetail />

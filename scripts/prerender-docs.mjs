@@ -358,7 +358,7 @@ for (const page of pages) {
                       ]
                     : []),
                 ]
-              : page.path === "/ai-network-monitoring"
+              : articles.some((article) => article.path === page.path)
                 ? [
                     {
                       "@type": "ListItem",
@@ -376,7 +376,7 @@ for (const page of pages) {
                 ? 4
                 : page.path.startsWith("/library")
                   ? 3
-                  : page.path === "/ai-network-monitoring"
+                  : articles.some((article) => article.path === page.path)
                     ? 3
                     : 2,
             name: page.title,

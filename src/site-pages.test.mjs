@@ -9,6 +9,14 @@ test("generated public pages share directory URLs while preserving fragments and
   expect(canonicalPublicPath("/docs/quantum/")).toBe("/docs/quantum/");
   expect(canonicalPublicPath("/ai-network-monitoring")).toBe("/ai-network-monitoring/");
   expect(canonicalPublicPath("/AI-Network-Monitoring?utm=1")).toBe("/ai-network-monitoring/?utm=1");
+  for (const path of [
+    "/ai-network-monitoring-tools",
+    "/ai-server-monitoring",
+    "/ai-infrastructure-monitoring",
+  ]) {
+    expect(canonicalPublicPath(path)).toBe(`${path}/`);
+  }
+  expect(canonicalPublicPath("/ai-network-monitoring-extra")).toBe("/ai-network-monitoring-extra");
   expect(canonicalPublicUrl("https://readyforquantum.com/subscription")).toBe("https://readyforquantum.com/subscription/");
   for (const path of ["/", "/dashboard", "/start-login-proxy", "/privacypolicy.html", "/docs/quantum/file", "/download-agent"]) {
     expect(canonicalPublicPath(path)).toBe(path);

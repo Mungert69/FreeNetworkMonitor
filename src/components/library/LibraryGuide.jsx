@@ -15,6 +15,8 @@ import {
 import PublicLayout from "../help/PublicLayout";
 import GuideMarkdown from "../help/GuideMarkdown";
 import { headingId } from "../help/catalog.mjs";
+import AssistantCta from "../articles/AssistantCta";
+import PageAssistant from "../articles/PageAssistant";
 import LibraryCard from "./LibraryCard";
 import {
   findLibraryGuide,
@@ -108,7 +110,7 @@ export default function LibraryGuide() {
   const related = (guide.related || [])
     .map((relatedSlug) => findLibraryGuide(relatedSlug))
     .filter(Boolean);
-  const assistantHref = `/?assistant=open&utm_source=library&utm_medium=guide&utm_campaign=quantum-secure&utm_content=${guide.slug}`;
+  const assistantPrompt = `Help me check this system for quantum-safe TLS. The guide is ${guide.title}. Ask for the host and an agent that can reach it, run the quantum and quantumcert checks, and show the returned result before interpreting it.`;
 
   return (
     <PublicLayout title={guide.title} description={guide.summary}>
@@ -206,9 +208,9 @@ export default function LibraryGuide() {
               Open the assistant, add the host and run <code>quantum</code> and{" "}
               <code>quantumcert</code> from an agent that can reach it.
             </Typography>
-            <Button variant="contained" href={assistantHref} fullWidth>
+            <AssistantCta prompt={assistantPrompt} fullWidth>
               Open the assistant
-            </Button>
+            </AssistantCta>
           </Paper>
           {related.length ? (
             <Paper variant="outlined" sx={{ p: 4, borderRadius: 3 }}>
@@ -244,6 +246,7 @@ export default function LibraryGuide() {
         <Button href="/docs/quantum/">Quantum docs</Button>
         <Button href="/termofservice.html">Terms &amp; AUP</Button>
       </Stack>
+      <PageAssistant prompt={assistantPrompt} />
     </PublicLayout>
   );
 }

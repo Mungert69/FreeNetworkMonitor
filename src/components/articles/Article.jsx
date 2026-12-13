@@ -15,6 +15,8 @@ import {
 import PublicLayout from "../help/PublicLayout";
 import GuideMarkdown from "../help/GuideMarkdown";
 import { headingId } from "../help/catalog.mjs";
+import AssistantCta from "./AssistantCta";
+import PageAssistant from "./PageAssistant";
 import { findArticle } from "./catalog.mjs";
 
 const contentFiles = import.meta.glob("./content/*.md", {
@@ -195,12 +197,9 @@ export default function Article({ slug }) {
           the returned result, not only the explanation.
         </Typography>
         <Stack direction="row" sx={{ gap: 2, flexWrap: "wrap" }}>
-          <Button
-            href="/?assistant=open&utm_source=pillar&utm_medium=article&utm_campaign=ai-network-monitoring"
-            variant="contained"
-          >
-            Open the assistant
-          </Button>
+          <AssistantCta
+            prompt={`Help me apply the ${article.title} guidance to a host I control. Ask for the target and agent, then show the returned result.`}
+          />
           <Button href="/docs/getting-started/" variant="outlined">
             Add your first monitor
           </Button>
@@ -232,6 +231,9 @@ export default function Article({ slug }) {
           </Grid>
         ))}
       </Grid>
+      <PageAssistant
+        prompt={`Help me with ${article.title}. Ask for the target and agent, then show the returned result before interpreting it.`}
+      />
     </PublicLayout>
   );
 }
