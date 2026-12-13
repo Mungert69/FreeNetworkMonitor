@@ -35,12 +35,15 @@ This product runs checks from Linux, Windows, Android 10+ and ESP32-S3 agents. T
 
 ## What AI adds
 
-The assistant can:
+The monitor expert can:
 
 - read current and historical host data with `get_host_data`;
 - list host configurations and enabled state with `get_host_list`;
-- add, edit, enable, disable or delete a monitored host through the monitor expert;
-- reset monitor or predictive alerts with `reset_alerts`;
+- add, edit, enable, disable or delete a monitored host;
+- reset monitor or predictive alerts with `reset_alerts`.
+
+The assistant can also:
+
 - run Nmap or OpenSSL through the security expert;
 - run quantum key-exchange or certificate checks through the quantum expert;
 - run narrow local diagnostics such as interfaces, routes, ARP, DNS, ping and traceroute through the BusyBox tool;

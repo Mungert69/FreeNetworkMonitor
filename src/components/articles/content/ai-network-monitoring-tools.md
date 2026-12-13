@@ -46,13 +46,13 @@ The minimum evidence for a result is:
 - the raw result;
 - the interpretation, clearly separated.
 
-This product keeps host data and history, and the assistant can call `get_host_data` for current or historical readings. The [reports guide](/docs/reports/) explains the summary and download paths. A tool that only returns a paragraph fails this test.
+This product keeps host data and history, and the monitor expert can call `get_host_data` for current or historical readings. The [reports guide](/docs/reports/) explains the summary and download paths. A tool that only returns a paragraph fails this test.
 
 ### Alerting
 
 AI should sit on top of alerting, not replace it. Ask what happens when a check fails, whether thresholds are supported, how alerts are reset and where they are sent.
 
-In this product, hosts can have failure and measurement alerts, and the assistant can reset monitor or predictive alerts with `reset_alerts`. The [alerts guide](/docs/alerts/) covers the workflow.
+In this product, hosts can have failure and measurement alerts, and the monitor expert can reset monitor or predictive alerts with `reset_alerts`. The [alerts guide](/docs/alerts/) covers the workflow.
 
 ### AI behaviour
 
