@@ -713,3 +713,4 @@ package-lock.json
 dist/
 .env
 dist/
+src/generated/

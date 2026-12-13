@@ -26,7 +26,7 @@ import {
 
 // Do not eager-import every guide into the main SPA bundle. Each markdown file
 // becomes its own chunk and loads only when its guide is opened.
-const contentFiles = import.meta.glob("./content/*.md", {
+const contentFiles = import.meta.glob("../../generated/content/library/content/*.md", {
   query: "?raw",
   import: "default",
 });
@@ -42,7 +42,7 @@ export default function LibraryGuide() {
 
   useEffect(() => {
     let active = true;
-    const loader = contentFiles[`./content/${slug}.md`];
+    const loader = contentFiles[`../../generated/content/library/content/${slug}.md`];
     setContent("");
     setLoadError(false);
     if (!loader) {

@@ -8,7 +8,7 @@ import {
   headingId,
 } from "./catalog.mjs";
 const content = (slug) =>
-  readFileSync(`src/components/help/content/${slug}.md`, "utf8");
+  readFileSync(`src/generated/content/help/content/${slug}.md`, "utf8");
 describe("customer documentation coverage", () => {
   it("has complete, linked content for every published guide", () => {
     expect(new Set(guides.map((g) => g.slug)).size).toBe(guides.length);

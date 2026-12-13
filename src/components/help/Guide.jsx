@@ -17,7 +17,7 @@ import GuideMarkdown from "./GuideMarkdown";
 import GuideCard from "./GuideCard";
 import { guides, groups, headingId } from "./catalog.mjs";
 
-const contentFiles = import.meta.glob("./content/*.md", {
+const contentFiles = import.meta.glob("../../generated/content/help/content/*.md", {
   query: "?raw",
   import: "default",
   eager: true,
@@ -27,7 +27,8 @@ export default function Guide() {
   const slug = requestedSlug?.toLowerCase();
   const { hash } = useLocation();
   const guide = guides.find((item) => item.slug === slug);
-  const content = contentFiles[`./content/${slug}.md`] ?? "";
+  const content =
+    contentFiles[`../../generated/content/help/content/${slug}.md`] ?? "";
   useEffect(() => {
     if (!hash) return;
     let id;

@@ -129,7 +129,7 @@ const pages = [
 
 for (const article of articles) {
   const content = await readFile(
-    `src/components/articles/content/${article.slug}.md`,
+    `src/generated/content/articles/content/${article.slug}.md`,
     "utf8",
   );
   const sections = [...content.matchAll(/^## (.+)$/gm)];
@@ -160,7 +160,7 @@ for (const article of articles) {
 
 for (const guide of guides) {
   const content = await readFile(
-    `src/components/help/content/${guide.slug}.md`,
+    `src/generated/content/help/content/${guide.slug}.md`,
     "utf8",
   );
   const sections = [...content.matchAll(/^## (.+)$/gm)];
@@ -213,7 +213,7 @@ pages.push(
 
 for (const guide of libraryGuides) {
   const content = await readFile(
-    `src/components/library/content/${guide.slug}.md`,
+    `src/generated/content/library/content/${guide.slug}.md`,
     "utf8",
   );
   const sections = [...content.matchAll(/^## (.+)$/gm)];
@@ -416,19 +416,3 @@ for (const page of pages) {
   await writeFile(`${directory}/index.html`, html);
 }
 console.log(`Generated readable HTML, metadata and structured data for ${pages.length} public pages.`);
-
-// Search's DocumentIndexingStrategy consumes input/output pairs, not React markup.
-await writeFile(
-  "dist/faq.json",
-  JSON.stringify(
-    faqItems.map((q) => ({
-      input: q.question,
-      output: `${q.answer}\n\nMore information: ${q.guide ? site + "/docs/" + q.guide + "/" : q.href.startsWith("/") ? site + q.href : q.href}\nFAQ: ${site}/faq/#${q.id}`,
-    })),
-    null,
-    2,
-  ) + "\n",
-);
-console.log(
-  `Exported ${faqItems.length} FAQ answers to faq.json for help indexing.`,
-);

@@ -19,7 +19,7 @@ import AssistantCta from "./AssistantCta";
 import PageAssistant from "./PageAssistant";
 import { findArticle } from "./catalog.mjs";
 
-const contentFiles = import.meta.glob("./content/*.md", {
+const contentFiles = import.meta.glob("../../generated/content/articles/content/*.md", {
   query: "?raw",
   import: "default",
   eager: true,
@@ -27,7 +27,7 @@ const contentFiles = import.meta.glob("./content/*.md", {
 
 export default function Article({ slug }) {
   const article = findArticle(slug);
-  const content = contentFiles[`./content/${slug}.md`] ?? "";
+  const content = contentFiles[`../../generated/content/articles/content/${slug}.md`] ?? "";
   const { hash } = useLocation();
 
   useEffect(() => {

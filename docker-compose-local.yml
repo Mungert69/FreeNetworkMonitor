@@ -1,6 +1,6 @@
 services:
   using-volumes:
-    image: mungert/networkmonitorreact-local:2.0.5
+    image: mungert/networkmonitorreact-local:2.1.0
     build:
       context: .
       dockerfile: ./Dockerfile-local

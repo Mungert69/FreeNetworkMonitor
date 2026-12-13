@@ -72,12 +72,3 @@ for (const reference of [
 console.log(
   `All ${checkedPaths.length} generated public pages have readable content, canonical URLs, structured data and sitemap entries.`,
 );
-
-const faqExport = JSON.parse(await readFile("dist/faq.json", "utf8"));
-assert.equal(faqExport.length, faqItems.length);
-for (const [i, q] of faqItems.entries()) {
-  assert.equal(faqExport[i].input, q.question);
-  assert.ok(faqExport[i].output.includes(q.answer));
-  assert.ok(faqExport[i].output.includes(`/faq/#${q.id}`));
-}
-console.log(`Validated ${faqExport.length} index-compatible FAQ records.`);

@@ -1,7 +1,7 @@
 {
   "name": "network-monitor-react",
   "homepage": "https://readyforquantum.com/",
-  "version": "2.0.5",
+  "version": "2.1.0",
   "private": true,
   "overrides": {
     "prismjs": "^1.30.0",
@@ -57,6 +57,7 @@
     "@testing-library/user-event": "^14.6.1",
     "@vitejs/plugin-react": "^6.0.2",
     "cross-env": "^10.1.0",
+    "gray-matter": "^4.0.3",
     "jsdom": "^28.1.0",
     "msw": "^2.11.5",
     "prettier": "^3.6.2",
@@ -67,18 +68,16 @@
   },
   "scripts": {
     "analyze": "source-map-explorer 'dist/assets/*.js'",
-    "start": "vite",
+    "sync-content": "node scripts/sync-content.mjs",
+    "start": "npm run sync-content && vite",
     "startssl": "VITE_DEV_HOST=devwww.readyforquantum.com VITE_DEV_PORT=8443 VITE_DEV_CLIENT_PORT=443 npm run start",
-    "build": "vite build && node scripts/prerender-docs.mjs && node scripts/canonicalize-static-pages.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-apache-routes.mjs && node scripts/sync-faq-to-search.mjs --check",
+    "build": "npm run sync-content && vite build && node scripts/prerender-docs.mjs && node scripts/canonicalize-static-pages.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-apache-routes.mjs",
     "serve": "vite preview",
-    "test": "vitest --run",
+    "test": "npm run sync-content && vitest --run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "generate:sitemap": "node scripts/generate-sitemap.mjs",
-    "check:docs": "node scripts/check-docs.mjs",
-    "sync:faq-search": "node scripts/sync-faq-to-search.mjs --write",
-    "check:faq-search": "node scripts/sync-faq-to-search.mjs --check",
-    "check:faq-search:strict": "node scripts/sync-faq-to-search.mjs --check --require-target"
+    "check:docs": "npm run sync-content && node scripts/check-docs.mjs"
   },
   "browserslist": {
     "production": [
