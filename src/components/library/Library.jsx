@@ -27,6 +27,21 @@ const stats = [
   ["2027", "first US national-security deadline"],
 ];
 
+// Curated entry points for the quantum hub. Keep the newest provider and
+// segmentation checks visible instead of showing an arbitrary alphabetical cut.
+const quantumFeaturedSlugs = [
+  "provider-test",
+  "segmentation",
+  "tls-pqc-layers",
+  "evidence",
+  "openssl",
+  "docker",
+];
+
+const quantumFeatured = quantumFeaturedSlugs
+  .map((slug) => libraryGuides.find((guide) => guide.slug === slug))
+  .filter(Boolean);
+
 export default function Library({ quantumOnly = false }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("all");
@@ -140,7 +155,7 @@ export default function Library({ quantumOnly = false }) {
         </Alert>
       ) : (
         <Grid container spacing={4}>
-          {(quantumOnly ? libraryGuides.slice(0, 3) : guides).map((guide) => (
+          {(quantumOnly ? quantumFeatured : guides).map((guide) => (
             <Grid key={guide.slug} size={{ xs: 12, sm: 6, lg: 4 }}>
               <LibraryCard guide={guide} />
             </Grid>
