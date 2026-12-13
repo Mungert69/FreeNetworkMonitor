@@ -145,7 +145,7 @@ export default function Features() {
           <Typography color="text.secondary" sx={{ mb: 5, maxWidth: 900 }}>{section.description}</Typography>
           <Grid container spacing={4}>
             {section.cards.map((card) => (
-              <Grid size={{ xs: 12, md: 4 }} key={card.title}>
+              <Grid size={{ xs: 12, sm: 6, md: section.cards.length === 4 ? 3 : 4 }} key={card.title}>
                 <Card variant="outlined" sx={{ p: 5, borderRadius: 4, height: "100%", display: "flex", flexDirection: "column" }}>
                   <Typography component="h3" variant="h6" sx={{ fontWeight: 700, mb: 2 }}>{card.title}</Typography>
                   <Typography color="text.secondary" sx={{ lineHeight: 1.8, mb: 3, flexGrow: 1 }}>{card.text}</Typography>
