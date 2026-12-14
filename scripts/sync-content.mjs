@@ -102,6 +102,10 @@ const articleItems = articles.map((item) => ({
   summary: item.summary,
   published: item.published_at,
   lastVerified: item.last_verified,
+  faq: (item.faq ?? []).map((faq) => ({
+    question: faq.question,
+    answer: faq.answer,
+  })),
   related: (item.related ?? [])
     .map((related) => {
       const target = allById.get(related.id);

@@ -155,6 +155,7 @@ for (const article of articles) {
     type: "TechArticle",
     published: article.published,
     lastVerified: article.lastVerified,
+    faq: article.faq,
   });
 }
 
