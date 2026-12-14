@@ -211,6 +211,7 @@
           <li><a href="#bf16">BF16 format</a> · <a href="#f16">F16 format</a> · <a href="#hybrid">Hybrid formats</a></li>
           <li><a href="#quantized">Quantized formats (K-family and IQ-family)</a></li>
           <li><a href="#very-low-bit">Very low-bit (IQ3 / Q4)</a> · <a href="#ultra-low-bit">Ultra low-bit (IQ1 / IQ2)</a></li>
+          <li><a href="#choose-bf16-f16-q4km">BF16 vs F16 vs Q4_K_M</a></li>
           <li><a href="#summary-table">Summary table</a> · <a href="#references">References</a></li>
         </ul>
       </div>
@@ -338,6 +339,74 @@
       </ul>
 
       <hr>
+
+      <h2 id="choose-bf16-f16-q4km">BF16 vs F16 vs Q4_K_M: choosing a GGUF</h2>
+
+      <p>
+        These three names answer different questions. BF16 and F16 are
+        full-precision baselines; Q4_K_M is a 4-bit K-family quant. Pick the
+        baseline when you need a reference or a requantization source, and pick
+        Q4_K_M when you need a practical local model that fits your memory.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Choice</th>
+            <th>Approximate weight size</th>
+            <th>Best for</th>
+            <th>Main trade-off</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>BF16</strong></td>
+            <td>~2 bytes per parameter</td>
+            <td>Reference output, evaluation, requantization source</td>
+            <td>Largest files; needs BF16 support for best speed</td>
+          </tr>
+          <tr>
+            <td><strong>F16</strong></td>
+            <td>~2 bytes per parameter</td>
+            <td>Baseline on hardware with native FP16 acceleration</td>
+            <td>Similar size to BF16; narrower range</td>
+          </tr>
+          <tr>
+            <td><strong>Q4_K_M</strong></td>
+            <td>Roughly 4–5 bits per weight, depending on the tensors</td>
+            <td>Local chat, CPU or low-VRAM inference, TestLLM runs</td>
+            <td>Some quality loss; less headroom for long context</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        A rough planning formula is <code>parameters × bytes per parameter</code>,
+        then add the KV cache and runtime overhead. For a 7B model, BF16 or F16
+        weights are about 14 GB before overhead. A Q4_K_M file is typically in
+        the 4–5 GB range, so it fits on hardware that cannot hold the baseline.
+        Always check the actual file size and your runtime's memory report rather
+        than relying on the estimate.
+      </p>
+
+      <div class="note">
+        <strong>📌 A simple decision path</strong><br><br>
+        ✔ Need a reference, a comparison run, or a source for requantization?
+        Use <strong>BF16</strong> (or F16 if your stack prefers it).<br>
+        ✔ Need the best quality that fits a single GPU or a CPU-only host?
+        Start with <strong>Q4_K_M</strong>, then try Q5_K_M or Q6_K if memory allows.<br>
+        ✔ Need the smallest possible file? Move down to IQ3 or IQ2 only after
+        validating the target workload; the quality loss is real.<br>
+        ✔ Need long context? Remember that the KV cache grows with context and
+        is separate from the weight file size.
+      </div>
+
+      <p>
+        The right choice is the smallest format that passes your own evaluation
+        on the prompts you actually use. A larger quant is not automatically
+        better if it does not fit, and a smaller quant is not automatically
+        usable if it fails the task.
+      </p>
 
       <h2 id="summary-table">Summary Table: Model Format Selection</h2>
 

@@ -17,6 +17,7 @@ import PublicLayout from "../help/PublicLayout";
 import LibraryCard from "./LibraryCard";
 import {
   filterLibraryGuides,
+  libraryGroup,
   libraryGroups,
   libraryGuides,
 } from "./catalog.mjs";
@@ -46,6 +47,7 @@ export default function Library({ quantumOnly = false }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("all");
   const guides = useMemo(() => filterLibraryGuides(query, group), [query, group]);
+  const activeGroup = group === "all" ? null : libraryGroup(group);
   const title = quantumOnly
     ? "Quantum-secure your stack"
     : "The quantum-secure library";
@@ -137,6 +139,19 @@ export default function Library({ quantumOnly = false }) {
         {query ? ` matching “${query}”` : ""}
       </Typography>
       </>)}
+      {activeGroup ? (
+        <Paper
+          variant="outlined"
+          sx={{ p: { xs: 3, md: 4 }, mb: 4, borderRadius: 3 }}
+        >
+          <Typography component="h2" variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>
+            {activeGroup.title}
+          </Typography>
+          <Typography color="text.secondary" sx={{ lineHeight: 1.8, maxWidth: "80ch" }}>
+            {activeGroup.intro}
+          </Typography>
+        </Paper>
+      ) : null}
       {guides.length === 0 ? (
         <Alert
           severity="info"
