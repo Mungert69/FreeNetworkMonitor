@@ -37,6 +37,17 @@ const appShell = template
   .replace(/<\/head>/, '<meta name="robots" content="noindex,nofollow"></head>');
 await writeFile("dist/app.html", appShell);
 
+const quantumFeatured = [
+  "provider-test",
+  "segmentation",
+  "tls-pqc-layers",
+  "evidence",
+  "openssl",
+  "docker",
+]
+  .map((slug) => libraryGuides.find((guide) => guide.slug === slug))
+  .filter(Boolean);
+
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -207,7 +218,7 @@ pages.push(
     title: "Quantum-secure your stack",
     summary:
       "Pick your web server, OS, database or CDN, apply the tested fix and prove the negotiated post-quantum TLS group.",
-    body: `<h2>Start with the hop you control</h2><p>Roughly 70% of browser traffic to Cloudflare’s edge uses hybrid post-quantum key exchange, while only about 15% of origin servers do. The edge and the origin are separate results.</p><h2>First three guides</h2>${libraryCards(libraryGuides.slice(0, 3))}<p>${link("/library", "Browse all guides")} · ${link("/?assistant=open", "Check a system")} · ${link("https://blog.readyforquantum.com/posts/thepqcgapbrowsersarereadyoriginsarenot/", "Read the NSA brief")}</p><h2>What the checks prove</h2><p><code>quantum</code> tests the session key exchange. <code>quantumcert</code> tests the certificate property. They are separate results. A classical result is not proof that the system cannot support post-quantum TLS.</p>`,
+    body: `<h2>Start with the hop you control</h2><p>Roughly 70% of browser traffic to Cloudflare’s edge uses hybrid post-quantum key exchange, while only about 15% of origin servers do. The edge and the origin are separate results.</p><h2>Start with these guides</h2>${libraryCards(quantumFeatured)}<p>${link("/library", "Browse all guides")} · ${link("/?assistant=open", "Check a system")} · ${link("https://blog.readyforquantum.com/posts/thepqcgapbrowsersarereadyoriginsarenot/", "Read the NSA brief")}</p><h2>What the checks prove</h2><p><code>quantum</code> tests the session key exchange. <code>quantumcert</code> tests the certificate property. They are separate results. A classical result is not proof that the system cannot support post-quantum TLS.</p>`,
     type: "CollectionPage",
   },
 );
