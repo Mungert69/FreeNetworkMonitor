@@ -205,11 +205,13 @@ const ChatContent = ({
   const chatInputRef = useRef(null);
   const hasAutoSentInitialPromptRef = useRef(false);
   const handledNonAutoPromptRef = useRef("");
+  const lastAutoPromptRef = useRef("");
 
   useEffect(() => {
     if (!initialPrompt) {
       hasAutoSentInitialPromptRef.current = false;
       handledNonAutoPromptRef.current = "";
+      lastAutoPromptRef.current = "";
       return;
     }
 
@@ -227,12 +229,23 @@ const ChatContent = ({
       return;
     }
 
+    if (lastAutoPromptRef.current !== initialPrompt) {
+      lastAutoPromptRef.current = initialPrompt;
+      hasAutoSentInitialPromptRef.current = false;
+    }
+
+    // Once this prompt has been sent, do not repopulate the input while the
+    // provider is still clearing its queue.
+    if (hasAutoSentInitialPromptRef.current) {
+      return;
+    }
+
     setCurrentMessage(initialPrompt);
     chatInputRef.current?.focus();
 
     // Keep the prompt queued until the socket and runner are ready. Clearing it
     // before this point loses prompts sent while the assistant is starting.
-    if (!isReady || hasAutoSentInitialPromptRef.current) {
+    if (!isReady) {
       return;
     }
 
@@ -517,7 +530,13 @@ const ChatContent = ({
                     </Tooltip>
                   </Badge>
                 </IconButton>
-                <IconButton onClick={() => closeChat()} color="inherit" size="small" sx={{ p: 0.5 }}>
+                <IconButton
+                  onClick={() => closeChat()}
+                  color="inherit"
+                  size="small"
+                  sx={{ p: 0.5 }}
+                  aria-label="Close assistant"
+                >
                   <Badge color="secondary">
                     <Tooltip title="Hide Assistant" TransitionComponent={Zoom}>
                       <CloseIcon />
