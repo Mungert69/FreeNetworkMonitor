@@ -204,25 +204,31 @@ const ChatContent = ({
   // Ref for the chat input
   const chatInputRef = useRef(null);
   const hasAutoSentInitialPromptRef = useRef(false);
+  const handledNonAutoPromptRef = useRef("");
 
   useEffect(() => {
     if (!initialPrompt) {
       hasAutoSentInitialPromptRef.current = false;
+      handledNonAutoPromptRef.current = "";
       return;
     }
 
-    setCurrentMessage(initialPrompt);
-    chatInputRef.current?.focus();
-
     if (!autoSendInitialPrompt) {
+      if (handledNonAutoPromptRef.current === initialPrompt) return;
+      handledNonAutoPromptRef.current = initialPrompt;
       // Put the text in the input and clear the provider queue. The user can
       // review or edit it before pressing send.
+      setCurrentMessage(initialPrompt);
+      chatInputRef.current?.focus();
       if (typeof clearInitialPrompt === 'function') clearInitialPrompt();
       if (typeof clearInitialPromptAutoSend === 'function') {
         clearInitialPromptAutoSend();
       }
       return;
     }
+
+    setCurrentMessage(initialPrompt);
+    chatInputRef.current?.focus();
 
     // Keep the prompt queued until the socket and runner are ready. Clearing it
     // before this point loses prompts sent while the assistant is starting.

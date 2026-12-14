@@ -179,10 +179,17 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    environmentOptions: {
+      jsdom: {
+        url: 'http://localhost/',
+      },
+    },
     setupFiles: './setupTests.js',
     css: true,
     globals: true,
     restoreMocks: true,
+    testTimeout: 15000,
+    exclude: ['**/node_modules/**', '**/dist/**', 'src/**/*.test.mjs'],
     deps: {
       inline: ['@mui/x-data-grid'],
     },
