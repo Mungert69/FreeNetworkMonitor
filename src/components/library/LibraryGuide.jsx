@@ -16,7 +16,6 @@ import PublicLayout from "../help/PublicLayout";
 import GuideMarkdown from "../help/GuideMarkdown";
 import { headingId } from "../help/catalog.mjs";
 import AssistantCta from "../articles/AssistantCta";
-import PageAssistant from "../articles/PageAssistant";
 import LibraryCard from "./LibraryCard";
 import {
   findLibraryGuide,
@@ -246,7 +245,6 @@ export default function LibraryGuide() {
         <Button href="/docs/quantum/">Quantum docs</Button>
         <Button href="/termofservice.html">Terms &amp; AUP</Button>
       </Stack>
-      <PageAssistant prompt={assistantPrompt} />
     </PublicLayout>
   );
 }

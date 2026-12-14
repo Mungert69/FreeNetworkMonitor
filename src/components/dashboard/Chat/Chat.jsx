@@ -22,6 +22,7 @@ const MAX_RECORDING_MS = 15000;
 const START_MARGIN_ABOVE_NOISE = 0.0025;
 
 function Chat({
+  isOpen = true,
   onHostLinkClick,
   onHostListUpdated,
   isDashboard,
@@ -308,7 +309,7 @@ function Chat({
   }, [isMuted]);
 
   useEffect(() => {
-    if (!arePopupsEnabled) {
+    if (!isDashboard || !arePopupsEnabled) {
       return;
     }
     if (linkData.length === 1 && !autoClickedRef.current) {
@@ -317,7 +318,7 @@ function Chat({
     } else if (linkData.length !== 1) {
       autoClickedRef.current = false;  // Reset if the number of links changes
     }
-  }, [linkData, onHostLinkClick, arePopupsEnabled]);
+  }, [linkData, onHostLinkClick, arePopupsEnabled, isDashboard]);
 
   useEffect(() => {
     if (!isChartDialogOpen) {
@@ -924,6 +925,8 @@ function Chat({
     setIsLLMBusy(false);
     setIsCallingFunction(false);
   };
+
+  if (!isOpen) return null;
 
   return (
     <ChatContent

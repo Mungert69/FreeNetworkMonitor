@@ -16,7 +16,6 @@ import PublicLayout from "../help/PublicLayout";
 import GuideMarkdown from "../help/GuideMarkdown";
 import { headingId } from "../help/catalog.mjs";
 import AssistantCta from "./AssistantCta";
-import PageAssistant from "./PageAssistant";
 import { findArticle } from "./catalog.mjs";
 
 const contentFiles = import.meta.glob("../../generated/content/articles/content/*.md", {
@@ -231,9 +230,6 @@ export default function Article({ slug }) {
           </Grid>
         ))}
       </Grid>
-      <PageAssistant
-        prompt={`Help me with ${article.title}. Ask for the target and agent, then show the returned result before interpreting it.`}
-      />
     </PublicLayout>
   );
 }

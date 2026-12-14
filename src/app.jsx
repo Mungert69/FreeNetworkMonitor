@@ -4,6 +4,9 @@ import { publicPaths } from "./site-pages.mjs";
 import { articles } from "./components/articles/catalog.mjs";
 import { LoadingCircle } from "./loading-circle";
 import RouteChangeTracker from './route-change-tracker';
+import { AssistantProvider } from './components/assistant/AssistantContext';
+import AssistantLauncher from './components/assistant/AssistantLauncher';
+import AssistantHost from './components/assistant/AssistantHost';
 //import ReactGA4 from 'react-ga4';
 
 const Dashboard = lazy(() => import('./components/dashboard/Dashboard'));
@@ -83,9 +86,10 @@ const App = () => {
 
 
   return (
-    <div>
+    <AssistantProvider>
       <div>
-        {!consentGiven && (
+        <div>
+          {!consentGiven && (
           <div
             style={{
               position: 'fixed',
@@ -221,7 +225,10 @@ const App = () => {
           <Route path="*" element={<Suspense fallback={renderLoader()}><NotFound /></Suspense>} />
         </Routes>
       </div>
-    </div>
+      <AssistantLauncher />
+      <AssistantHost />
+      </div>
+    </AssistantProvider>
   );
 };
 

@@ -94,8 +94,8 @@ export const useWebSocket = ({
 
 
   const processFunctionData = (functionData) => {
-    if (!isDashboard) return null;
-
+    // Process host function data on every page. The global assistant action
+    // handler decides whether to update the dashboard or navigate to it.
     //autoClickedRef.current = false;
 
     let jsonData;

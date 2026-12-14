@@ -111,20 +111,26 @@ const ChatContent = ({
     setIsChatOpen(false);
     setIsHistoryOpen(false);
   }
-  // Inside your ChatContent component, add:
+  const sendMessageRef = useRef(sendMessage);
+  useEffect(() => {
+    sendMessageRef.current = sendMessage;
+  }, [sendMessage]);
+
   useEffect(() => {
     const handlePrompt = (e) => {
-      setCurrentMessage(e.detail); // Auto-fill the input
-      // Optional: Auto-send the message
+      const prompt = e.detail;
+      if (!prompt) return;
+      setCurrentMessage(prompt);
+      // sendMessage waits for the WebSocket and the runner to be ready, so a
+      // prompt sent while the assistant is still starting is not dropped.
       setTimeout(() => {
-        const sendBtn = document.querySelector('[aria-label="send message"]');
-        if (sendBtn) sendBtn.click();
-      }, 100);
+        sendMessageRef.current?.(prompt);
+      }, 0);
     };
 
     window.addEventListener('send-chat-prompt', handlePrompt);
     return () => window.removeEventListener('send-chat-prompt', handlePrompt);
-  }, []);
+  }, [setCurrentMessage]);
 
   const renderLinks = () => {
     if (!linkData || linkData.length == 0) return;
@@ -208,29 +214,42 @@ const ChatContent = ({
     setCurrentMessage(initialPrompt);
     chatInputRef.current?.focus();
 
-    if (!autoSendInitialPrompt || !isReady || hasAutoSentInitialPromptRef.current) {
+    if (!autoSendInitialPrompt) {
+      // Put the text in the input and clear the provider queue. The user can
+      // review or edit it before pressing send.
+      if (typeof clearInitialPrompt === 'function') clearInitialPrompt();
+      if (typeof clearInitialPromptAutoSend === 'function') {
+        clearInitialPromptAutoSend();
+      }
+      return;
+    }
+
+    // Keep the prompt queued until the socket and runner are ready. Clearing it
+    // before this point loses prompts sent while the assistant is starting.
+    if (!isReady || hasAutoSentInitialPromptRef.current) {
       return;
     }
 
     hasAutoSentInitialPromptRef.current = true;
-    setTimeout(() => {
-      sendMessage(initialPrompt);
-    }, 0);
-  }, [autoSendInitialPrompt, initialPrompt, isReady, sendMessage, setCurrentMessage]);
-
-  useEffect(() => {
-    if (!initialPrompt) {
-      return;
-    }
-
-    if (typeof clearInitialPrompt === 'function') {
-      clearInitialPrompt();
-    }
-
-    if (typeof clearInitialPromptAutoSend === 'function') {
-      clearInitialPromptAutoSend();
-    }
-  }, [clearInitialPrompt, clearInitialPromptAutoSend, initialPrompt]);
+    (async () => {
+      try {
+        await sendMessage(initialPrompt);
+      } finally {
+        if (typeof clearInitialPrompt === 'function') clearInitialPrompt();
+        if (typeof clearInitialPromptAutoSend === 'function') {
+          clearInitialPromptAutoSend();
+        }
+      }
+    })();
+  }, [
+    autoSendInitialPrompt,
+    initialPrompt,
+    isReady,
+    sendMessage,
+    setCurrentMessage,
+    clearInitialPrompt,
+    clearInitialPromptAutoSend,
+  ]);
 
   // Scroll to bottom handler
   const followLatest = (behavior = 'auto') => {

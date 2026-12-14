@@ -19,11 +19,11 @@ import DashboardAppBar from './DashboardAppBar';
 import DashboardDrawer from './DashboardDrawer';
 import DashboardMainPanel from './DashboardMainPanel';
 import DashboardChartDialog from './DashboardChartDialog';
+import { useAssistant } from '../assistant/AssistantContext';
 
 const Chart = lazy(() => import('./Chart'));
 const HostList = lazy(() => import('./HostList'));
 const HostListEdit = lazy(() => import('./HostListEdit'));
-const Chat = lazy(() => import('./Chat/Chat'));
 
 const FullScreenDialogTransition = React.forwardRef(function FullScreenDialogTransition(props, ref) {
   return <Slide direction="up" ref={ref} {...props} />;
@@ -74,9 +74,16 @@ export default function Dashboard() {
   const classes = useClasses(styleObject(theme, null));
   const isMediumOrLarger = useMediaQuery(theme.breakpoints.up('md'));
   const [open, setOpen] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(false);
-  const [chatKey, setChatKey] = useState(0);
   const [dashboardError, setDashboardError] = useState('');
+  const {
+    open: isAssistantOpen,
+    openAssistant,
+    closeAssistant,
+    toggleAssistant,
+    registerActions,
+    unregisterActions,
+    setDashboardState,
+  } = useAssistant();
   const isValidSiteId = Number.isInteger(siteId) && siteId >= 0;
   const { datasetData: chartData, rangeResult: chartRangeResult, loading: chartLoading, error: chartError } = useChartData({
     host: hostData, datasetId: dataSetId, selection: chartSelection, refresh: chartRefresh,
@@ -103,10 +110,6 @@ export default function Dashboard() {
     }
   }, [isLoggedIn, isFetchingUserInfo]);
 
-  const toggleChatView = useCallback(() => {
-    setIsChatOpen((prev) => !prev);
-  }, []);
-
   const handleSetDataSetId = useCallback((id, date) => {
     chartNavigation.current = true;
     setChartSelection({ mode: 'dataset' });
@@ -119,35 +122,35 @@ export default function Dashboard() {
     setIsChartDialogOpen(false);
   }, []);
 
-  useEffect(() => {
-    const handleOpenAccountDialog = (event) => {
-      const detail = event?.detail || {};
-      const view = detail.view === 'subscription' ? 'subscription' : 'profile';
+  const openAccountDialog = useCallback((detail = {}) => {
+    const view = detail.view === 'subscription' ? 'subscription' : 'profile';
 
-      if (!isLoggedIn) {
-        if (view === 'subscription') {
-          window.location.assign('/subscription/');
-          return;
-        }
-
-        const profilePath = detail.section
-          ? `/dashboard?initView=profile&section=${encodeURIComponent(detail.section)}`
-          : '/dashboard?initView=profile';
-        window.location.assign(`/start-login-proxy?redirect=${encodeURIComponent(profilePath)}`);
+    if (!isLoggedIn) {
+      if (view === 'subscription') {
+        window.location.assign('/subscription/');
         return;
       }
 
-      setInitViewSub(view === 'subscription');
-      setAccountDialogRequest({
-        view,
-        section: detail.section || '',
-        nonce: Date.now(),
-      });
-    };
+      const profilePath = detail.section
+        ? `/dashboard?initView=profile&section=${encodeURIComponent(detail.section)}`
+        : '/dashboard?initView=profile';
+      window.location.assign(`/start-login-proxy?redirect=${encodeURIComponent(profilePath)}`);
+      return;
+    }
 
-    window.addEventListener('open-account-dialog', handleOpenAccountDialog);
-    return () => window.removeEventListener('open-account-dialog', handleOpenAccountDialog);
+    setInitViewSub(view === 'subscription');
+    setAccountDialogRequest({
+      view,
+      section: detail.section || '',
+      nonce: Date.now(),
+    });
   }, [isLoggedIn]);
+
+  useEffect(() => {
+    const handler = (event) => openAccountDialog(event?.detail || {});
+    window.addEventListener('open-account-dialog', handler);
+    return () => window.removeEventListener('open-account-dialog', handler);
+  }, [openAccountDialog]);
 
   const clickViewChart = useCallback((hostData) => {
     console.log("Passing host data to chart:", JSON.stringify(hostData));
@@ -173,39 +176,97 @@ export default function Dashboard() {
     [siteId, reloadListData, apiUser],
   );
 
-  const handleHostLinkClick = useCallback((linkData) => {
-    if (linkData.isHostData) {
+  const openHostChart = useCallback((linkData) => {
+    if (!linkData || !linkData.Address) return;
 
-      const hostData = { 'id': linkData.ID, 'dataSetID': linkData.DataSetID, 'date': convertDate(linkData.DateStarted, 'YYYY-MM-DD HH:mm'), 'address': linkData.Address, 'monitorStatus': linkData.MonitorStatus, 'packetsLost': linkData.PacketsLost, 'percentageLost': linkData.PacketsLostPercentage, 'packetsSent': linkData.PacketsSent, 'roundTripMaximum': linkData.RoundTripTimeMaximum, 'roundTripMinimum': linkData.RoundTripTimeMinimum, 'status': linkData.Status, 'roundTripAverage': linkData.RoundTripTimeAverage, 'monitorIPID': linkData.MonitorIPID, 'appID': linkData.AppID, 'endPointType': linkData.EndPointType, 'alertFlag': linkData.MonitorStatus.alertFlag, 'userID': linkData.UserID };
-      if (hostData !== undefined) {
-        hostData.unit = linkData.Unit ?? linkData.unit ?? 'ms';
-        hostData.scale = linkData.Scale ?? linkData.scale ?? 1;
-        hostData.offset = linkData.Offset ?? linkData.offset ?? 0;
-        setDefaultSearchValue(hostData.address);
-        handleSetDataSetId(hostData.dataSetID, hostData.date);
-        clickViewChart(hostData);
-        setHostListIconText("Add Hosts");
+    const hostData = {
+      id: linkData.ID,
+      dataSetID: linkData.DataSetID,
+      date: convertDate(linkData.DateStarted, 'YYYY-MM-DD HH:mm'),
+      address: linkData.Address,
+      monitorStatus: linkData.MonitorStatus,
+      packetsLost: linkData.PacketsLost,
+      percentageLost: linkData.PacketsLostPercentage,
+      packetsSent: linkData.PacketsSent,
+      roundTripMaximum: linkData.RoundTripTimeMaximum,
+      roundTripMinimum: linkData.RoundTripTimeMinimum,
+      status: linkData.Status,
+      roundTripAverage: linkData.RoundTripTimeAverage,
+      monitorIPID: linkData.MonitorIPID,
+      appID: linkData.AppID,
+      endPointType: linkData.EndPointType,
+      alertFlag: linkData.MonitorStatus?.alertFlag ?? false,
+      userID: linkData.UserID,
+      unit: linkData.Unit ?? linkData.unit ?? 'ms',
+      scale: linkData.Scale ?? linkData.scale ?? 1,
+      offset: linkData.Offset ?? linkData.offset ?? 0,
+    };
 
-      }
-      setToggleTable(true);
-    }
-    if (linkData.isHostList) {
-      setDefaultSearchValue(linkData.Address);
-      setToggleTable(false);
-      closeChartDialog();
-      setHostListIconText("View Hosts");
-    }
+    setDefaultSearchValue(hostData.address);
+    handleSetDataSetId(hostData.dataSetID, hostData.date);
+    clickViewChart(hostData);
+    setHostListIconText('Add Hosts');
+    setToggleTable(true);
+  }, [handleSetDataSetId, clickViewChart]);
 
-    // TODO: Implement the logic to display host-specific data
-    // You could potentially change component state to show the chart or the details
-    //console.log("Host Link Clicked with host data:", JSON.stringify(hostData));
-  }, [handleSetDataSetId, clickViewChart, closeChartDialog]);
+  const openHostList = useCallback((linkData) => {
+    const address = typeof linkData === 'string'
+      ? linkData
+      : linkData?.Address || '';
+    setDefaultSearchValue(address);
+    setToggleTable(false);
+    closeChartDialog();
+    setHostListIconText('View Hosts');
+  }, [closeChartDialog]);
 
   const handleHostListUpdated = useCallback(() => {
     console.log('LLM host update detected, refreshing lists');
     setReloadListData((currentVal) => !currentVal);
     setLlmHostUpdateToken((currentVal) => currentVal + 1);
   }, []);
+
+  useEffect(() => {
+    const actions = {
+      openHostChart,
+      openHostList,
+      refreshHosts: handleHostListUpdated,
+      openAccountDialog,
+      closeChartDialog,
+    };
+    registerActions(actions);
+    return () => unregisterActions(actions);
+  }, [
+    registerActions,
+    unregisterActions,
+    openHostChart,
+    openHostList,
+    handleHostListUpdated,
+    openAccountDialog,
+    closeChartDialog,
+  ]);
+
+  useEffect(() => {
+    setDashboardState({ isChartDialogOpen, isAccountDialogOpen });
+  }, [isChartDialogOpen, isAccountDialogOpen, setDashboardState]);
+
+  useEffect(() => {
+    try {
+      const pendingHost = sessionStorage.getItem('assistantPendingHostData');
+      if (pendingHost) {
+        sessionStorage.removeItem('assistantPendingHostData');
+        const data = JSON.parse(pendingHost);
+        if (data) openHostChart(data);
+      }
+
+      const pendingList = sessionStorage.getItem('assistantPendingHostList');
+      if (pendingList) {
+        sessionStorage.removeItem('assistantPendingHostList');
+        openHostList(pendingList);
+      }
+    } catch (error) {
+      console.warn('Unable to consume pending assistant action', error);
+    }
+  }, [openHostChart, openHostList]);
 
 
   const hostListProps = useMemo(
@@ -249,21 +310,6 @@ export default function Dashboard() {
       llmUpdateToken: llmHostUpdateToken,
     }),
     [siteId, processorList, defaultSearchValue, llmHostUpdateToken],
-  );
-
-  const chatProps = useMemo(
-    () => ({
-      onHostLinkClick: handleHostLinkClick,
-      onHostListUpdated: handleHostListUpdated,
-      isDashboard: true,
-      initRunnerType: "TurboLLM",
-      setIsChatOpen,
-      siteId,
-      isChartDialogOpen,
-      closeChartDialog,
-      isAccountDialogOpen,
-    }),
-    [handleHostLinkClick, handleHostListUpdated, setIsChatOpen, siteId, isChartDialogOpen, closeChartDialog, isAccountDialogOpen],
   );
 
   const selectChartRange = useCallback(selection => {
@@ -325,7 +371,7 @@ export default function Dashboard() {
     setOpen(false);
   };
   const editIconClick = async () => {
-    setIsChatOpen(false); // Hide the assistant when edit is clicked
+    closeAssistant(); // Hide the assistant when edit is clicked
     setRealTime(realTime => !realTime);
     await setEditMode();
     // Reload ListData if clicking into view mode. Hide view mode if clicking into edit mode.
@@ -391,7 +437,6 @@ export default function Dashboard() {
         await firstLoadSiteId();
         await setApiUser(undefined);
       }
-      setChatKey(prevKey => prevKey + 1);
       setIsLoading(false);
     };
     checkAuth();
@@ -434,7 +479,7 @@ export default function Dashboard() {
 
   // Check for 'assistant' in either query or hash
   if (query.get('assistant') === 'open' || hashParams.get('assistant') === 'open') {
-    setIsChatOpen(true);
+    openAssistant();
     console.log("Setting assistant=open");
   }
 
@@ -538,8 +583,8 @@ export default function Dashboard() {
         listDataLength={listData.length}
         hostListIconText={hostListIconText}
         editIconClick={editIconClick}
-        toggleChatView={toggleChatView}
-        isChatOpen={isChatOpen}
+        toggleChatView={toggleAssistant}
+        isChatOpen={isAssistantOpen}
         openInNewTab={openInNewTab}
         alertCount={alertCount}
         apiUser={apiUser}
@@ -583,11 +628,6 @@ export default function Dashboard() {
         HostListEditComponent={HostListEdit}
         hostListEditProps={hostListEditProps}
         loadingFallback={<Loading />}
-        isChatOpen={isChatOpen}
-        chatKey={chatKey}
-        siteId={siteId}
-        ChatComponent={Chat}
-        chatProps={chatProps}
       />
       <DashboardChartDialog
         open={isChartDialogOpen}

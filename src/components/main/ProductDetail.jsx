@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { TextField, CssBaseline, Box, Grow, Typography, Divider, Link, Container, Grid, Paper, Tooltip, MenuItem, Alert, Checkbox, FormControlLabel } from '@mui/material';
 import { getStartSiteId, fetchFirstLoadServer, getSiteIdfromUrl, fetchProcessorList } from '../dashboard/ServiceAPI';
 
@@ -25,9 +25,8 @@ import Message from '../dashboard/Message';
 import { useFusionAuth } from '@fusionauth/react-sdk';
 
 
-const Chat = lazy(() => import('../dashboard/Chat/Chat'));
-
 import { useTheme } from '@mui/material/styles';
+import { useAssistant } from '../assistant/AssistantContext';
 //import { ga4Event } from '../../ga4';
 import pingImage from '/ping.svg';
 import { getBaseDomain } from '../dashboard/ServiceAPI';
@@ -763,21 +762,13 @@ const ProductDetail = () => {
     const classes = useClasses(styleObject(theme, pingImage));
     const [open, setOpen] = React.useState(false);
     const [isLoading, setIsLoading] = React.useState(false);
-    const [isChatOpen, setIsChatOpen] = React.useState(false);
-    const isChatOpenRef = useRef(isChatOpen);
-    const [pendingChatPrompt, setPendingChatPrompt] = React.useState('');
-    const [pendingChatPromptShouldAutoSend, setPendingChatPromptShouldAutoSend] = React.useState(false);
+    const assistant = useAssistant();
+    const assistantOpenRef = useRef(assistant.open);
     const [siteId, setSiteId] = React.useState(null);
     const isMediumOrLarger = useMediaQuery(theme.breakpoints.up('md'));
     const [openInNewTab, setOpenInNewTab] = React.useState(false);
     const [blogHash, setBlogHash] = React.useState('');
     const [processorList, setProcessorList] = useState([]);
-
-    const toggleChatView = () => {
-        setPendingChatPrompt('');
-        setPendingChatPromptShouldAutoSend(false);
-        setIsChatOpen(!isChatOpen);
-    };
 
     const handleDrawerOpen = () => {
         setOpen(true);
@@ -788,10 +779,7 @@ const ProductDetail = () => {
     };
 
     const sendToAssistant = React.useCallback((prompt) => {
-        const chatWasAlreadyOpen = isChatOpenRef.current;
-        setPendingChatPrompt(prompt);
-        setPendingChatPromptShouldAutoSend(!chatWasAlreadyOpen);
-        setIsChatOpen(true);
+        assistant.openAssistant(prompt, { autoSend: true });
         if (typeof window !== 'undefined') {
             try {
                 window.localStorage.setItem('chatHasContent', 'true');
@@ -799,10 +787,7 @@ const ProductDetail = () => {
                 console.warn('Unable to persist chat content flag', error);
             }
         }
-        if (chatWasAlreadyOpen) {
-            window.dispatchEvent(new CustomEvent('send-chat-prompt', { detail: prompt }));
-        }
-    }, []);
+    }, [assistant.openAssistant]);
 
     const localAgentOptions = React.useMemo(
         () =>
@@ -818,8 +803,8 @@ const ProductDetail = () => {
     );
 
     useEffect(() => {
-        isChatOpenRef.current = isChatOpen;
-    }, [isChatOpen]);
+        assistantOpenRef.current = assistant.open;
+    }, [assistant.open]);
 
     useEffect(() => {
         if (siteId === null || siteId === undefined) {
@@ -846,7 +831,7 @@ const ProductDetail = () => {
 
         // Check for 'assistant' in either query or hash
         if (query.get('assistant') === 'open' || hashParams.get('assistant') === 'open') {
-            setIsChatOpen(true);
+            assistant.openAssistant();
             console.log("Setting assistant=open");
         }
         const firstLoadSiteId = async () => {
@@ -891,7 +876,7 @@ const ProductDetail = () => {
 
             if (!chatAlreadyHasContent) {
                 chatTimer = setTimeout(() => {
-                    if (!isChatOpenRef.current && !hasAutoPrompted() && !hasChatContent()) {
+                    if (!assistantOpenRef.current && !hasAutoPrompted() && !hasChatContent()) {
                         try {
                             sessionStorage.setItem('autoPrompted', 'true');
                         } catch (error) {
@@ -911,7 +896,7 @@ const ProductDetail = () => {
     }, []);
 
     useEffect(() => {
-        if (!isChatOpen) {
+        if (!assistant.open) {
             return;
         }
         if (typeof window === 'undefined') {
@@ -922,7 +907,7 @@ const ProductDetail = () => {
         } catch (error) {
             console.warn('Unable to set auto prompt state when chat opened', error);
         }
-    }, [isChatOpen]);
+    }, [assistant.open]);
 
     return (
         <div className={classes.root}>
@@ -946,8 +931,8 @@ const ProductDetail = () => {
                 open={open}
                 handleDrawerOpen={handleDrawerOpen}
                 isMediumOrLarger={isMediumOrLarger}
-                toggleChatView={toggleChatView}
-                isChatOpen={isChatOpen}
+                toggleChatView={assistant.toggleAssistant}
+                isChatOpen={assistant.open}
                 openInNewTab={openInNewTab}
                 showLoading={isLoading}
                 loadingProps={{ small: true }}
@@ -1070,22 +1055,7 @@ const ProductDetail = () => {
                     <Divider sx={{ my: 6 }} />
                     <Footer />
 
-                    {isChatOpen && siteId !== null && siteId !== undefined && (
-                        <div className={classes.chatContainer}>
-                            <Suspense fallback={<div>Loading chat...</div>}>
-                                <Chat
-                                    isDashboard={false}
-                                    initRunnerType={'TurboLLM'}
-                                    setIsChatOpen={setIsChatOpen}
-                                    siteId={siteId}
-                                    initialPrompt={pendingChatPrompt}
-                                    autoSendInitialPrompt={pendingChatPromptShouldAutoSend}
-                                    clearInitialPrompt={() => setPendingChatPrompt('')}
-                                    clearInitialPromptAutoSend={() => setPendingChatPromptShouldAutoSend(false)}
-                                />
-                            </Suspense>
-                        </div>
-                    )}
+
                 </Container>
             </main>
 

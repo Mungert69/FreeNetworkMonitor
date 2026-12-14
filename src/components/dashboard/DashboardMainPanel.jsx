@@ -13,11 +13,6 @@ const DashboardMainPanel = ({
   hostListEditProps,
   loadingFallback,
   statusMessage,
-  isChatOpen,
-  chatKey,
-  siteId,
-  ChatComponent,
-  chatProps,
 }) => (
   <main className={classes.content}>
     <div className={classes.appBarSpacer} />
@@ -51,13 +46,6 @@ const DashboardMainPanel = ({
               )}
             </Suspense>
           </Paper>
-          {isChatOpen && siteId !== null && siteId !== undefined && (
-            <div className={classes.chatContainer}>
-              <Suspense fallback={loadingFallback}>
-                <ChatComponent key={chatKey} {...chatProps} />
-              </Suspense>
-            </div>
-          )}
         </Grid>
       </Grid>
     </Container>
