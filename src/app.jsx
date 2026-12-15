@@ -189,6 +189,8 @@ const App = () => {
           <Route path={publicPaths.library} element={<Suspense fallback={renderLoader()}><Library /></Suspense>} />
           <Route path={publicPaths.libraryQuantum} element={<Suspense fallback={renderLoader()}><Library quantumOnly /></Suspense>} />
           <Route path={`${publicPaths.libraryQuantum}/:slug`} element={<Suspense fallback={renderLoader()}><LibraryGuide /></Suspense>} />
+          <Route path={publicPaths.librarySecurityOperations} element={<Suspense fallback={renderLoader()}><Library collection="security-operations" /></Suspense>} />
+          <Route path={`${publicPaths.librarySecurityOperations}/:slug`} element={<Suspense fallback={renderLoader()}><LibraryGuide /></Suspense>} />
           {articles.map((article) => (
             <Route
               key={article.path}

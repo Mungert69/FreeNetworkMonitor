@@ -18,6 +18,7 @@ import { headingId } from "../help/catalog.mjs";
 import AssistantCta from "../articles/AssistantCta";
 import LibraryCard from "./LibraryCard";
 import {
+  collectionForGroup,
   findLibraryGuide,
   libraryGroup,
   libraryPath,
@@ -106,10 +107,15 @@ export default function LibraryGuide() {
   }
 
   const group = libraryGroup(guide.group);
+  const collection = collectionForGroup(guide.group);
+  const isQuantum = collection === "quantum-secure";
+  const collectionLabel = isQuantum ? "Quantum-secure" : "Security operations";
   const related = (guide.related || [])
     .map((relatedSlug) => findLibraryGuide(relatedSlug))
     .filter(Boolean);
-  const assistantPrompt = `Help me check this system for quantum-safe TLS. The guide is ${guide.title}. Ask for the host and an agent that can reach it, run the quantum and quantumcert checks, and show the returned result before interpreting it.`;
+  const assistantPrompt = isQuantum
+    ? `Help me check this system for quantum-safe TLS. The guide is ${guide.title}. Ask for the host and an agent that can reach it, run the quantum and quantumcert checks, and show the returned result before interpreting it.`
+    : `Help me follow the Ready for Quantum library guide "${guide.title}". Ask for the target and an agent that can reach it, keep within authorised scope, and show the returned result before interpreting it.`;
 
   return (
     <PublicLayout title={guide.title} description={guide.summary}>
@@ -117,8 +123,8 @@ export default function LibraryGuide() {
         <Link href="/library/" underline="hover">
           Library
         </Link>
-        <Link href="/library/quantum-secure/" underline="hover">
-          Quantum-secure
+        <Link href={`/library/${collection}/`} underline="hover">
+          {collectionLabel}
         </Link>
         <Typography color="text.secondary">{group?.title || guide.slug}</Typography>
       </Breadcrumbs>
@@ -138,8 +144,10 @@ export default function LibraryGuide() {
         {guide.summary}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 6 }}>
-        Verified {guide.lastVerified}. TLS checks cover the tested connection from the
-        selected agent; they do not cover data at rest, code signing or QKD.
+        Verified {guide.lastVerified}.{" "}
+        {isQuantum
+          ? "TLS checks cover the tested connection from the selected agent; they do not cover data at rest, code signing or QKD."
+          : "Run tests only within authorised scope and verify each result against the target, agent and returned output."}
       </Typography>
       <Box
         sx={{
@@ -201,11 +209,15 @@ export default function LibraryGuide() {
           ) : null}
           <Paper variant="outlined" sx={{ p: 4, borderRadius: 3, mb: 4 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2 }}>
-              Check this system
+              {isQuantum ? "Check this system" : "Follow this guide"}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.7 }}>
-              Open the assistant, add the host and run <code>quantum</code> and{" "}
-              <code>quantumcert</code> from an agent that can reach it.
+              {isQuantum ? (
+                <>Open the assistant, add the host and run <code>quantum</code> and{" "}
+                <code>quantumcert</code> from an agent that can reach it.</>
+              ) : (
+                "Open the assistant from a capable agent and keep the work inside your authorised scope."
+              )}
             </Typography>
             <AssistantCta prompt={assistantPrompt} fullWidth>
               Open the assistant
@@ -242,7 +254,9 @@ export default function LibraryGuide() {
         <Button href="/library/" variant="outlined">
           Browse the library
         </Button>
-        <Button href="/docs/quantum/">Quantum docs</Button>
+        <Button href={isQuantum ? "/docs/quantum/" : "/docs/assistant/"}>
+          {isQuantum ? "Quantum docs" : "Assistant docs"}
+        </Button>
         <Button href="/termofservice.html">Terms &amp; AUP</Button>
       </Stack>
     </PublicLayout>

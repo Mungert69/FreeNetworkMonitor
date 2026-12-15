@@ -1,5 +1,6 @@
 import { test, expect } from "vitest";
 import {
+  collectionForGroup,
   findLibraryGuide,
   libraryGroups,
   libraryGuides,
@@ -21,7 +22,7 @@ test("library guides have unique slugs and known groups", () => {
 test("library paths are canonical main-domain paths", () => {
   for (const guide of libraryGuides) {
     expect(libraryPath(guide.slug)).toBe(
-      `/library/quantum-secure/${guide.slug}/`,
+      `/library/${collectionForGroup(guide.group)}/${guide.slug}/`,
     );
     expect(findLibraryGuide(guide.slug)).toBe(guide);
   }

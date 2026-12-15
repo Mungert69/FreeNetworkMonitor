@@ -8,6 +8,7 @@ export const publicPaths = Object.freeze({
   guides: "/docs",
   library: "/library",
   libraryQuantum: "/library/quantum-secure",
+  librarySecurityOperations: "/library/security-operations",
   faq: "/faq",
   download: "/download",
   subscription: "/subscription",

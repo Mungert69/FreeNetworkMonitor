@@ -27,5 +27,6 @@ test("library guides use canonical trailing-slash paths at any depth", () => {
   expect(canonicalPublicPath("/library")).toBe("/library/");
   expect(canonicalPublicPath("/Library/Quantum-Secure/Nginx")).toBe("/library/quantum-secure/nginx/");
   expect(canonicalPublicPath("/library/quantum-secure/nginx?utm=1")).toBe("/library/quantum-secure/nginx/?utm=1");
+  expect(canonicalPublicPath("/library/security-operations/metasploit-sessions")).toBe("/library/security-operations/metasploit-sessions/");
   expect(canonicalPublicPath("/libraryx")).toBe("/libraryx");
 });

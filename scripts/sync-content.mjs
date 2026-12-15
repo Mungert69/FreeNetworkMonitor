@@ -49,7 +49,9 @@ await mkdir(generatedDir, { recursive: true });
 const [faqItems, docs, library, articles] = await Promise.all([
   loadItems("content/faq"),
   loadItems("content/docs"),
-  loadItems("content/library"),
+  loadItems("content/library").then((items) =>
+    items.filter((item) => item.status === "published"),
+  ),
   loadItems("content/articles"),
 ]);
 
@@ -80,6 +82,8 @@ const helpFaq = faqItems.map((item) => {
   };
 });
 
+const librarySlugs = new Set(library.map((item) => item.slug));
+
 const libraryGuides = library.map((item) => ({
   slug: item.slug,
   group: item.categories?.[0] || "foundations",
@@ -89,8 +93,10 @@ const libraryGuides = library.map((item) => ({
   tags: (item.tags ?? []).join(" "),
   lastVerified: item.last_verified || "",
   related: (item.related ?? [])
-    .map((related) => related.id.split(":").pop())
-    .filter(Boolean),
+    .map((related) => related.id)
+    .filter((id) => id.startsWith("library:"))
+    .map((id) => id.split(":").pop())
+    .filter((slug) => librarySlugs.has(slug)),
   questions: (item.faq ?? []).map((faq) => faq.question),
   answers: (item.faq ?? []).map((faq) => faq.answer),
 }));

@@ -11,7 +11,13 @@ import {
   downloads,
   headingId,
 } from "../src/components/help/catalog.mjs";
-import { libraryGuides, libraryGroups, libraryPath } from "../src/components/library/catalog.mjs";
+import {
+  collectionForGroup,
+  libraryGuides,
+  libraryGroups,
+  libraryGroupsForCollection,
+  libraryPath,
+} from "../src/components/library/catalog.mjs";
 import { articles } from "../src/components/articles/catalog.mjs";
 import { homeMetadata, plansMetadata } from "../src/public-page-metadata.mjs";
 import { featureIntro, featureHighlights } from "../src/components/help/feature-highlights.mjs";
@@ -200,17 +206,17 @@ for (const guide of guides) {
 pages.push(
   {
     path: "/library",
-    title: "Quantum-secure library",
+    title: "Ready for Quantum Library",
     summary:
-      "Per-system guides to post-quantum TLS key exchange and certificate readiness, with the exact fix, the check that proves it and the automation that keeps it.",
-    body: `<h2>Start with the system you run</h2><p>These guides cover TLS key exchange and certificate properties. They do not cover data at rest, code signing, firmware validation or QKD.</p>${libraryGroups
+      "Practical guides for post-quantum TLS readiness and security operations, with verification steps, clear limits and authoritative sources.",
+    body: `<h2>Browse the collections</h2><p>${link("/library/quantum-secure", "Quantum-secure your stack")} · ${link("/library/security-operations", "Security operations library")}</p><h2>Start with the system or task you run</h2><p>Use the guides for bounded verification steps. They do not replace scope, authorisation or professional judgement.</p>${libraryGroups
       .map((group) => {
         const items = libraryGuides.filter((guide) => guide.group === group.id);
         return items.length
           ? `<h2>${esc(group.title)}</h2><p>${esc(group.description)}</p>${libraryCards(items)}`
           : "";
       })
-      .join("")}<h2>Check a system</h2><p>${link("/?assistant=open", "Open the assistant")} · ${link("/docs/quantum", "Quantum readiness docs")} · ${link("https://blog.readyforquantum.com/posts/thepqcgapbrowsersarereadyoriginsarenot/", "Read the NSA brief")}</p>`,
+      .join("")}<h2>Next step</h2><p>${link("/?assistant=open", "Open the assistant")} · ${link("/docs", "Browse product guides")} · ${link("/library/quantum-secure", "Quantum-secure library")}</p>`,
     type: "CollectionPage",
   },
   {
@@ -221,9 +227,25 @@ pages.push(
     body: `<h2>Start with the hop you control</h2><p>Roughly 70% of browser traffic to Cloudflare’s edge uses hybrid post-quantum key exchange, while only about 15% of origin servers do. The edge and the origin are separate results.</p><h2>Start with these guides</h2>${libraryCards(quantumFeatured)}<p>${link("/library", "Browse all guides")} · ${link("/?assistant=open", "Check a system")} · ${link("https://blog.readyforquantum.com/posts/thepqcgapbrowsersarereadyoriginsarenot/", "Read the NSA brief")}</p><h2>What the checks prove</h2><p><code>quantum</code> tests the session key exchange. <code>quantumcert</code> tests the certificate property. They are separate results. A classical result is not proof that the system cannot support post-quantum TLS.</p>`,
     type: "CollectionPage",
   },
+  {
+    path: "/library/security-operations",
+    title: "Security operations library",
+    summary:
+      "Practical guides for authorised diagnostics, evidence and safe session handling.",
+    body: `<h2>Start with the task and agent</h2><p>Use these guides for authorised diagnostics, session handling, evidence and cleanup. Run tests only on systems you own or have explicit permission to test.</p>${libraryGroupsForCollection("security-operations")
+      .map((group) => {
+        const items = libraryGuides.filter((guide) => guide.group === group.id);
+        return items.length
+          ? `<h2>${esc(group.title)}</h2><p>${esc(group.description)}</p>${libraryCards(items)}`
+          : "";
+      })
+      .join("")}<p>${link("/library", "Browse all guides")} · ${link("/docs/assistant", "Assistant docs")} · ${link("/?assistant=open", "Open the assistant")}</p>`,
+    type: "CollectionPage",
+  },
 );
 
 for (const guide of libraryGuides) {
+  const guideCollection = collectionForGroup(guide.group);
   const content = await readFile(
     `src/generated/content/library/content/${guide.slug}.md`,
     "utf8",
@@ -266,7 +288,7 @@ for (const guide of libraryGuides) {
         .map((slug) => libraryGuides.find((item) => item.slug === slug))
         .filter(Boolean)
         .slice(0, 3),
-    )}<p>${link("/library", "Browse the library")} · ${link("/docs/quantum", "Quantum readiness docs")} · ${link("/?assistant=open", "Check a system")}</p>`,
+    )}<p>${link("/library", "Browse the library")} · ${link(guideCollection === "quantum-secure" ? "/docs/quantum" : "/docs/assistant", guideCollection === "quantum-secure" ? "Quantum readiness docs" : "Assistant docs")} · ${link("/?assistant=open", "Open the assistant")}</p>`,
     type: "TechArticle",
     faq,
     published: guide.published || guide.lastVerified,
@@ -368,7 +390,16 @@ for (const page of pages) {
                           item: site + "/library/quantum-secure/",
                         },
                       ]
-                    : []),
+                    : page.path.startsWith("/library/security-operations/")
+                      ? [
+                          {
+                            "@type": "ListItem",
+                            position: 3,
+                            name: "Security operations",
+                            item: site + "/library/security-operations/",
+                          },
+                        ]
+                      : []),
                 ]
               : articles.some((article) => article.path === page.path)
                 ? [
@@ -384,7 +415,8 @@ for (const page of pages) {
             "@type": "ListItem",
             position: page.path.startsWith("/docs/")
               ? 3
-              : page.path.startsWith("/library/quantum-secure/")
+              : page.path.startsWith("/library/quantum-secure/") ||
+                  page.path.startsWith("/library/security-operations/")
                 ? 4
                 : page.path.startsWith("/library")
                   ? 3

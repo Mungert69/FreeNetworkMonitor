@@ -61,17 +61,41 @@ export const libraryGroups = [
     intro:
       "Endpoints are where compatibility and updateability decide the migration. A browser or mobile client may negotiate hybrid ML-KEM without any local configuration, while an embedded device may be unable to update its TLS library at all. These guides cover mobile clients, Windows certificate stores, macOS, IoT devices and firmware. Test a representative client, not only a server-side handshake. Check the certificate store and the trust chain, then check the key-exchange group separately. For constrained devices, record the library version, the supported groups and the update path. If the device cannot support the group, the honest result is a replacement or a compensating control, not a claim that the endpoint is quantum-safe. Keep the classical fallback until the client population has moved. For devices that cannot be updated, document the compensating control and the replacement date rather than claiming support. Record the client version and the library version with the result.",
   },
+  {
+    id: "security-operations",
+    title: "Security operations",
+    description: "Authorised diagnostics, evidence and session handling.",
+    intro:
+      "Operational security work depends on scope, evidence and cleanup. These guides cover authorised diagnostic workflows, persistent session handling and the boundaries between one-shot actions and state that survives between calls. Verify the target, agent and returned result before drawing a conclusion, and keep cleanup separate from detach.",
+  },
 ];
 
-export const libraryPath = (slug) => `/library/quantum-secure/${slug}/`;
+export const collectionForGroup = (groupId) =>
+  groupId === "security-operations" ? "security-operations" : "quantum-secure";
+
+export const libraryGroupsForCollection = (collection) =>
+  collection
+    ? libraryGroups.filter((group) => collectionForGroup(group.id) === collection)
+    : libraryGroups;
+
+export const libraryCollectionPath = (collection) => `/library/${collection}/`;
+
+export const libraryPath = (slug) => {
+  const guide = libraryGuides.find((item) => item.slug === slug);
+  const collection = collectionForGroup(guide?.group);
+  return `/library/${collection}/${slug}/`;
+};
 
 export function findLibraryGuide(slug) {
   return libraryGuides.find((guide) => guide.slug === slug);
 }
 
-export function filterLibraryGuides(query, group = "all") {
+export function filterLibraryGuides(query, group = "all", collection = null) {
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  return libraryGuides.filter(
+  const guides = collection
+    ? libraryGuides.filter((guide) => collectionForGroup(guide.group) === collection)
+    : libraryGuides;
+  return guides.filter(
     (guide) =>
       (group === "all" || guide.group === group) &&
       terms.every((term) =>
