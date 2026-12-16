@@ -48,7 +48,9 @@ await mkdir(generatedDir, { recursive: true });
 
 const [faqItems, docs, library, articles] = await Promise.all([
   loadItems("content/faq"),
-  loadItems("content/docs"),
+  loadItems("content/docs").then((items) =>
+    items.filter((item) => item.status === "published"),
+  ),
   loadItems("content/library").then((items) =>
     items.filter((item) => item.status === "published"),
   ),
