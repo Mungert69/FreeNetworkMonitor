@@ -17,7 +17,7 @@ describe("help navigation", () => {
     });
     expect(screen.getByText(/No guides match/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    expect(screen.getByText("20 guides")).toBeInTheDocument();
+    expect(screen.getByText("24 guides")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Manage your setup" }));
     expect(screen.getByText("6 guides")).toBeInTheDocument();
   });

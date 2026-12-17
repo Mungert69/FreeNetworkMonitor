@@ -101,6 +101,9 @@ the documents and sitemap. It expands `htaccess`'s public-alias marker into
 built file via `COPY ./dist/`; do not overwrite it with the template `htaccess`.
 Known mixed-case, slash-free and explicit `index.html` aliases redirect in one
 hop to the canonical lowercase directory URL, preserving query parameters.
+Retired public paths listed in `config/gone-paths.json` are injected as
+`RewriteRule ... [G,L,NC]` rules and return `410 Gone` before canonicalisation
+and file/404 handling.
 
 Only `/dashboard` and `/start-login-proxy` (with optional trailing slash and query
 parameters) use the SPA shell. Existing files/directories are served directly;

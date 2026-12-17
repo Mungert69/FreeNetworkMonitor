@@ -2,6 +2,7 @@
 // node scripts/check-public-urls.mjs http://localhost:8080
 import { get as httpGet } from "node:http";
 import { get as httpsGet } from "node:https";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { publicPaths, canonicalPublicPath } from "../src/site-pages.mjs";
 import { guides } from "../src/components/help/catalog.mjs";
@@ -42,11 +43,18 @@ for (const path of ["/seo-check-not-a-page", "/docs/no-such-guide/", "/docs/quan
   assert(html.includes('name="robots" content="noindex, follow"'), `${path}: noindex error page`);
   assert(!html.includes('rel="canonical"'), `${path}: must not canonicalize to homepage`);
 }
+const goneConfig = JSON.parse(await readFile(new URL("../config/gone-paths.json", import.meta.url), "utf8"));
+for (const retiredPath of goneConfig.paths) {
+  for (const suffix of ["", "/"]) {
+    const response = await fetch(new URL(`/${retiredPath}${suffix}?source=seo-check`, base), {redirect: "manual"});
+    assert.equal(response.status, 410, `/${retiredPath}${suffix}: retired pages must return 410 Gone`);
+  }
+}
 for (const path of ["/dashboard?initViewSub=true", "/start-login-proxy?code=test&state=test"]) {
   const response = await fetch(new URL(path, base), {redirect: "manual"});
   assert.equal(response.status, 200, `${path}: application route remains available`);
 }
-console.log("Uppercase aliases, unknown page/asset 404s, dashboard and login routes passed.");
+console.log("Uppercase aliases, unknown page/asset 404s, retired 410 paths, dashboard and login routes passed.");
 
 for (const path of ["/blog", "/blog/", "/blog/index.html"]) {
   const r = await fetch(new URL(`${path}?source=seo-check`, base), {redirect: "manual"});
