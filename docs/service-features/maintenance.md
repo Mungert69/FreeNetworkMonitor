@@ -90,18 +90,20 @@ Generated public pages use trailing-slash URLs (`/features/`, `/docs/`, `/docs/q
 
 Apache `htaccess` redirects real generated slash-free pages and explicit public `index.html` aliases permanently, preserving queries. Its internal directory-to-index rewrite must not redirect itself. Keep Apache DirectorySlash enabled. Vite preview mirrors public directory redirects, but testing the actual Apache runtime remains necessary.
 
-Verification: run `npm test -- src/site-pages.test.mjs scripts/generate-sitemap.test.mjs src/components/help/HelpPages.test.jsx src/components/help/catalog.test.mjs`, `npm run build`, and `npm run check:docs`. Against an isolated Apache instance serving the built `dist` including its generated `.htaccess`, run `node scripts/check-public-urls.mjs http://localhost:PORT`. This verifies all sitemap URLs return 200 directly, static canonicals/Open Graph URLs agree, public links use the selected URL format, and slash-free/index aliases redirect with query preservation. Also verify rendered canonical pathnames across all 25 generated pages; React must not change their canonical path after loading.
+Verification: run `npm test -- src/site-pages.test.mjs scripts/generate-sitemap.test.mjs scripts/generate-apache-routes.test.mjs src/components/help/HelpPages.test.jsx src/components/help/catalog.test.mjs`, `npm run build`, and `npm run check:docs`. Against an isolated Apache instance serving the built `dist` including its generated `.htaccess`, run `node scripts/check-public-urls.mjs http://localhost:PORT`. This verifies all sitemap URLs return 200 directly, static canonicals/Open Graph URLs agree, public links use the selected URL format, slash-free/index aliases redirect with query preservation, and retired paths return 410 Gone. Also verify rendered canonical pathnames across all generated pages; React must not change their canonical path after loading.
 
 
 ## Case aliases and missing pages
 
-`npm run build` now runs `scripts/generate-apache-routes.mjs` after generating
-the documents and sitemap. It expands `htaccess`'s public-alias marker into
-`dist/.htaccess` using the route and guide catalogues. Both Dockerfiles ship this
-built file via `COPY ./dist/`; do not overwrite it with the template `htaccess`.
+`npm run build` runs `scripts/generate-apache-routes.mjs` after generating the
+documents and sitemap. It expands both `htaccess` markers into `dist/.htaccess`:
+the public-alias marker using the route and guide catalogues, and the gone
+marker using `config/gone-paths.json`. Both Dockerfiles ship this built file via
+`COPY ./dist/`; do not overwrite it with the template `htaccess`.
 Known mixed-case, slash-free and explicit `index.html` aliases redirect in one
 hop to the canonical lowercase directory URL, preserving query parameters.
-Retired public paths listed in `config/gone-paths.json` are injected as
+Retired public paths listed in `config/gone-paths.json` are validated against
+live routes and the built output, then injected as
 `RewriteRule ... [G,L,NC]` rules and return `410 Gone` before canonicalisation
 and file/404 handling.
 
@@ -133,5 +135,5 @@ checking that separate configuration after deployment.
 identified by the sitemap discovery code, using `PUBLIC_SITE_URL`. It updates
 built output only, leaving policy prose and source HTML unchanged; noindex/error
 and backup pages are excluded. The Apache HTTP checker now verifies static-page
-canonicals as well as blog/preferred-host redirects. Build scripts and Docker
-image versions remain at the separately requested frontend 1.9.2 release.
+canonicals as well as blog/preferred-host redirects. Current frontend release:
+`2.2.3`.
