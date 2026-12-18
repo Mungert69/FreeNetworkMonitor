@@ -5,6 +5,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 let latestChatState = null;
 let sendSpy = vi.fn();
+let latestWebSocketArgs = null;
 
 const useMockChatState = () => {
   const [isMuted, setIsMuted] = React.useState(false);
@@ -149,14 +150,18 @@ vi.mock('../ServiceAPI', () => ({
 }));
 
 vi.mock('../Chat/useWebSocket', () => ({
-  useWebSocket: () => ({
-    stopLLM: vi.fn(),
-    resetSessionId: vi.fn(),
-    webSocketRef: { current: { readyState: 1, send: sendSpy, close: vi.fn() } },
-  }),
+  useWebSocket: (args) => {
+    latestWebSocketArgs = args;
+    return {
+      stopLLM: vi.fn(),
+      resetSessionId: vi.fn(),
+      webSocketRef: { current: { readyState: 1, send: sendSpy, close: vi.fn() } },
+    };
+  },
 }));
 
 import Chat from '../Chat/Chat';
+import { getByokConfig } from '../ServiceAPI';
 
 const theme = createTheme();
 
@@ -182,6 +187,7 @@ const renderChat = (props = {}) => {
 describe('Chat popup behaviour', () => {
   beforeEach(() => {
     latestChatState = null;
+    latestWebSocketArgs = null;
     vi.clearAllMocks();
     localStorage.clear();
   });
@@ -302,6 +308,30 @@ describe('Chat popup behaviour', () => {
 
     await waitFor(() => {
       expect(sendSpy).toHaveBeenCalledWith('How do I use the AI Assistant?');
+    });
+  });
+
+  it('defaults the assistant to ByokLLM on non-dashboard pages when a usable BYOK config exists', async () => {
+    let resolveConfig;
+    getByokConfig.mockImplementationOnce(() => new Promise((resolve) => {
+      resolveConfig = resolve;
+    }));
+
+    renderChat({ isDashboard: false });
+
+    await waitFor(() => {
+      expect(latestWebSocketArgs?.connectEnabled).toBe(false);
+    });
+
+    await act(async () => {
+      resolveConfig({ isUsable: true });
+    });
+
+    await waitFor(() => {
+      expect(latestWebSocketArgs?.connectEnabled).toBe(true);
+      expect(
+        screen.getByText(/Network Monitor Assistant\s*\(ByokLLM\)/i),
+      ).toBeInTheDocument();
     });
   });
 
