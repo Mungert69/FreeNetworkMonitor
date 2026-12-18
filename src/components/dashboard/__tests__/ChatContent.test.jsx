@@ -248,6 +248,18 @@ describe('ChatContent', () => {
     ).toBeInTheDocument();
   });
 
+  it('allows dismissing an inline token-limit notice', () => {
+    const onDismissNotice = vi.fn();
+    renderChatContent({
+      chatNotices: [{ id: 'notice-1', text: "Today's free Assistant tokens are used up." }],
+      onDismissNotice,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /dismiss notice/i }));
+
+    expect(onDismissNotice).toHaveBeenCalledWith('notice-1');
+  });
+
   it('enables auto-scroll when the scroll-to-latest button is clicked', () => {
     const scrollToBottom = vi.fn();
     const setAutoScrollEnabled = vi.fn();

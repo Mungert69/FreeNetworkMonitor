@@ -47,6 +47,7 @@ const ChatContent = ({
   setAutoScrollEnabled, voiceMode = 'push_to_talk', isContinuousActive = false,
   initialPrompt = '', autoSendInitialPrompt = false, clearInitialPrompt, clearInitialPromptAutoSend,
   tokenLimitPrompt = { open: false }, chatNotices = [], onTokenLimitDismiss = () => {}, onTokenLimitAction = () => {},
+  onDismissNotice = () => {},
   isAccountDialogOpen = false,
 }) => {
   // Responsive: use full width if screen is small (drawer hidden)
@@ -569,6 +570,8 @@ const ChatContent = ({
               key={notice.id}
               severity="info"
               variant="outlined"
+              onClose={() => onDismissNotice(notice.id)}
+              closeText="Dismiss notice"
               sx={{ mt: 2 }}
             >
               {notice.text}

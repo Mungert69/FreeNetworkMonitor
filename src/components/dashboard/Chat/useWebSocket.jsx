@@ -264,6 +264,7 @@ export const useWebSocket = ({
         try {
           const payload = JSON.parse(payloadText);
           if (payload?.reason === 'daily_allowance_exhausted') {
+            chatState.setChatNotices?.([]);
             chatState.setTokenLimitPrompt({
               open: true,
               reason: payload.reason,

@@ -166,6 +166,8 @@ Requirements:
 - May include one compact `Open Profile` action using the same navigation as the popup.
 - Added only once per exhausted-token attempt.
 - Not added while the popup is still open.
+- Dismissible by the user; only one token-limit notice is kept at a time.
+- Cleared when a new message is sent, a new chat/session is started, or the runner changes.
 
 ### 5.6 Frequency
 

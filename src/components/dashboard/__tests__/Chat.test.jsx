@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, act, waitFor } from '@testing-library/react';
+import { render, act, waitFor, screen, fireEvent } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 let latestChatState = null;
@@ -32,6 +32,13 @@ const useMockChatState = () => {
 
   const [histories, setHistories] = React.useState([]);
   const [linkData, setLinkData] = React.useState([]);
+  const [tokenLimitPrompt, setTokenLimitPrompt] = React.useState({
+    open: false,
+    reason: '',
+    signedIn: false,
+    byokEnabled: true,
+  });
+  const [chatNotices, setChatNotices] = React.useState([]);
   const [llmRunnerType, setLlmRunnerType] = React.useState('TurboLLM');
 
   const [sessionId, setSessionId] = React.useState('session-1');
@@ -89,6 +96,10 @@ const useMockChatState = () => {
     setHistories,
     linkData,
     setLinkData,
+    tokenLimitPrompt,
+    setTokenLimitPrompt,
+    chatNotices,
+    setChatNotices,
     llmRunnerType,
     setLlmRunnerType,
     sessionId,
@@ -291,6 +302,53 @@ describe('Chat popup behaviour', () => {
 
     await waitFor(() => {
       expect(sendSpy).toHaveBeenCalledWith('How do I use the AI Assistant?');
+    });
+  });
+
+  it('adds a single dismissible token-limit notice after the dialog is dismissed', async () => {
+    renderChat();
+
+    await act(async () => {
+      latestChatState.setTokenLimitPrompt({
+        open: true,
+        reason: 'daily_allowance_exhausted',
+        signedIn: true,
+        byokEnabled: true,
+      });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /not now/i }));
+
+    const noticeText = /today's free Assistant tokens are used up/i;
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getAllByText(noticeText)).toHaveLength(1);
+    });
+
+    // Dismissing a later prompt should replace the notice, not stack duplicates.
+    await act(async () => {
+      latestChatState.setTokenLimitPrompt({
+        open: true,
+        reason: 'daily_allowance_exhausted',
+        signedIn: true,
+        byokEnabled: true,
+      });
+    });
+    fireEvent.click(screen.getByRole('button', { name: /not now/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getAllByText(noticeText)).toHaveLength(1);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /dismiss notice/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(noticeText)).not.toBeInTheDocument();
     });
   });
 });

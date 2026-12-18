@@ -167,12 +167,20 @@ function Chat({
 
   const addTokenLimitNotice = () => {
     setChatNotices?.((prev) => [
-      ...(Array.isArray(prev) ? prev : []),
+      ...(Array.isArray(prev) ? prev : []).filter(
+        (notice) => !String(notice?.id || '').startsWith('token-limit-'),
+      ),
       {
         id: `token-limit-${Date.now()}`,
         text: "Today's free Assistant tokens are used up. They refresh daily. You can set up your own model in Profile → AI Provider, or upgrade your plan.",
       },
     ]);
+  };
+
+  const dismissChatNotice = (noticeId) => {
+    setChatNotices?.((prev) => (Array.isArray(prev) ? prev : []).filter(
+      (notice) => notice.id !== noticeId,
+    ));
   };
 
   const handleTokenLimitDismiss = () => {
@@ -438,6 +446,7 @@ function Chat({
     }
 
     setIsProcessing(true); // Show processing indicator
+    setChatNotices?.([]);
     await sendMessageCheck(transcription); // Send the transcribed message
     setCurrentMessage(''); // Clear current input
   };
@@ -862,6 +871,7 @@ function Chat({
       console.warn('AudioPlayer instance is not available or clearQueue is not a function.');
     }
     setIsProcessing(true); // Start loading indicator
+    setChatNotices?.([]);
 
     try {
       await sendMessageCheck(messageOverride); // Await the sendMessageCheck function
@@ -921,6 +931,7 @@ function Chat({
     setHelpMessage('');
     setCurrentMessage('');
     setLlmFeedback('');
+    setChatNotices?.([]);
     setIsProcessing(false);
     setIsLLMBusy(false);
     setIsCallingFunction(false);
@@ -965,6 +976,7 @@ function Chat({
       clearInitialPromptAutoSend={clearInitialPromptAutoSend}
       tokenLimitPrompt={tokenLimitPrompt}
       chatNotices={chatNotices}
+      onDismissNotice={dismissChatNotice}
       onTokenLimitDismiss={handleTokenLimitDismiss}
       onTokenLimitAction={handleTokenLimitAction}
       isAccountDialogOpen={isAccountDialogOpen}
