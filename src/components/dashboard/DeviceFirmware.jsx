@@ -106,7 +106,6 @@ export default function DeviceFirmware({ siteId }) {
                 {currentUpdate.statusAtUtc && <StatusTime statusAtUtc={currentUpdate.statusAtUtc} />}
             </Alert>}
             <Typography variant="body2">You can select an older or newer release. Keep the device powered and connected during installation. Its current firmware version is not yet available here.</Typography>
-            <Typography variant="body2">Downgrades require running firmware 0.1.8 or newer and may remove security fixes or features. After installation, the selected release's update rules apply.</Typography>
             <TextField select fullWidth label="Processor" value={appID} disabled={loading || busy}
                 onChange={e => { setAppID(e.target.value); setConfirmed(false); }}>
                 {processors.map(p => <MenuItem key={p.appID} value={p.appID}>{p.location || p.appID} — {p.appID}</MenuItem>)}
@@ -121,7 +120,7 @@ export default function DeviceFirmware({ siteId }) {
             {image && <Typography variant="caption" sx={{ overflowWrap: 'anywhere' }}>SHA-256: {image.sha256}</Typography>}
             <FormControlLabel control={<Checkbox checked={confirmed} disabled={loading || busy || !eligible || !image}
                 onChange={e => setConfirmed(e.target.checked)} />}
-                label={`I confirm this is an ESP32-S3 device and want to install ${image?.version || 'the selected release'}, including if it is a downgrade.`} />
+                label={`I confirm this is an ESP32-S3 device and want to install ${image?.version || 'the selected release'}.`} />
             <Stack direction="row" spacing={2}>
                 <Button variant="contained" onClick={install} disabled={loading || busy || !eligible || !image || !confirmed}>{busy ? 'Requesting…' : 'Install selected firmware'}</Button>
                 <Button onClick={() => setReload(n => n + 1)} disabled={loading || busy}>Refresh</Button>
